@@ -20,9 +20,19 @@ import { SetTaxSheet } from './components/SetTaxSheet';
 import { SetActionSheet } from './components/SetActionSheet';
 import { EconomyTab } from './screens/EconomyTab';
 import { DevelopTab } from './screens/DevelopTab';
+import { LocalMapTab } from './screens/LocalMapTab';
+import { BattleScreen } from './screens/BattleScreen';
 import { LockedTab } from './screens/LockedTab';
 import { ChronicleTab } from './screens/ChronicleTab';
-import { DefeatScreen, End12Screen, RaidScreen, SummaryScreen, WarnScreen } from './screens/FlowScreens';
+import {
+  ChiefCaptureModal,
+  DefeatScreen,
+  End12Screen,
+  RaidPreBattleModal,
+  RaidScreen,
+  SummaryScreen,
+  WarnScreen,
+} from './screens/FlowScreens';
 
 type FlowModal =
   | null
@@ -59,7 +69,6 @@ export function App() {
     window.addEventListener('pointerdown', unlock, { passive: true });
     const unsubVis = onVisibilityChange((visible) => audio.handleVisibility(visible));
 
-    // Load most recent autosave if present
     listAutoSlots().then((loaded) => {
       setSlots(loaded);
     });
@@ -74,6 +83,10 @@ export function App() {
 
   const fc = useMemo(() => forecast(state), [state]);
   const warnings = useMemo(() => getPreEndWarnings(state), [state]);
+  const regionIsHorse =
+    state.player.region === 'north' ||
+    state.player.region === 'northwest' ||
+    state.player.region === 'central_plains';
 
   const handleAction = (action: GameAction) => {
     const res = applyAction(state, action);
@@ -83,16 +96,48 @@ export function App() {
       return;
     }
     setState(res.state);
+
+    // Handle battle music exit when dismissing battle result (AU§3)
+    if (action.type === 'battle_dismiss') {
+      audioRef.current?.exitBattleAudio();
+    }
+
+    // Play Beat 2 choice-specific war_allin before outcome if applicable
+    if (action.type === 'battle_beat2' && (action.choice === 'all_in' || action.choice === 'gamble')) {
+      audioRef.current?.playSfxById('war_allin');
+    }
+
     audioRef.current?.handleGameEvents(res.events);
+
+    // Show feedback toast for bandit chief choice or node persuasion
+    for (const ev of res.events) {
+      if (ev.type === 'chief_resolved') {
+        const p = ev.payload as { choice?: string; recruited?: boolean } | undefined;
+        if (p?.choice === 'recruit') {
+          showToast(p.recruited ? 'ชวนหัวหน้าโจรสำเร็จ! ได้ทหารหอกบ้าน +10 คน' : 'หัวหน้าโจรปฏิเสธและหลบหนีไป');
+        } else if (p?.choice === 'execute') {
+          showToast('ประหารหัวหน้าโจรแล้ว · บารมี +2');
+        } else if (p?.choice === 'release') {
+          showToast('ปล่อยหัวหน้าโจรแล้ว · ความน่าเชื่อถือ +4');
+        }
+      } else if (ev.type === 'stage_promoted') {
+        const p = ev.payload as { stage?: number } | undefined;
+        showToast(`ยกฐานะขึ้นเป็นขั้น ${p?.stage ?? 3}!`);
+      } else if (ev.type === 'raid_defended' && action.type === 'resolve_raid_option') {
+        showToast('ใช้ทางเลือกจากหอลาดตระเวน หลีกเลี่ยงศึกโจรได้');
+      }
+    }
+
     if (
       action.type === 'apply_preset' ||
       action.type === 'set_crop' ||
       action.type === 'set_mining_mode' ||
+      action.type === 'set_craft_mode' ||
       action.type === 'set_relief' ||
       action.type === 'set_tax'
     ) {
       audioRef.current?.playUiEvent('ui_tap');
-    } else if (action.type !== 'set_labor') {
+    } else if (action.type !== 'set_labor' && action.type !== 'battle_beat1' && action.type !== 'battle_beat2') {
       audioRef.current?.playUiEvent('ui_confirm');
     }
   };
@@ -110,7 +155,6 @@ export function App() {
       hasBuildDone: res.report.completedBuildings.length > 0,
     });
 
-    // Auto-save at end of every season (ARCHITECTURE §5)
     saveAutoSlot(res.state).then(setSlots);
   };
 
@@ -132,6 +176,10 @@ export function App() {
       audioRef.current?.playRaidSequence(rep.raid!.defended);
     } else {
       setFlow(null);
+      // If a Stage 3 raid battle started at end of season, trigger battle music now
+      if (state.pendingBattle) {
+        audioRef.current?.enterBattleAudio();
+      }
     }
   };
 
@@ -155,6 +203,7 @@ export function App() {
   };
 
   const handleLoadSlot = (slot: SaveSlotMeta) => {
+    audioRef.current?.exitBattleAudio();
     setState(slot.save.state);
     setFlow(null);
     setOpenSheet(null);
@@ -171,6 +220,7 @@ export function App() {
       showToast(`นำเข้าไม่ได้: ${res.error}`);
       return;
     }
+    audioRef.current?.exitBattleAudio();
     setState(res.state);
     setFlow(null);
     setActiveTab('economy');
@@ -184,6 +234,7 @@ export function App() {
   };
 
   const handleRestart = () => {
+    audioRef.current?.exitBattleAudio();
     const freshSeed = 1351 + Math.floor(Math.random() * 10000);
     const fresh = createInitialState(freshSeed);
     setState(fresh);
@@ -230,7 +281,7 @@ export function App() {
 
       {activeTab === 'develop' && <DevelopTab state={state} onAction={handleAction} />}
 
-      {activeTab === 'map' && <LockedTab kind="map" />}
+      {activeTab === 'map' && <LocalMapTab state={state} onAction={handleAction} />}
 
       {activeTab === 'politics' && <LockedTab kind="politics" />}
 
@@ -280,7 +331,7 @@ export function App() {
         />
       )}
 
-      {/* Flow screens: Warn -> Summary -> Raid -> Defeat / End12 */}
+      {/* Flow screens: Warn -> Summary -> Raid -> Watchtower Raid Choice -> Battle -> Chief Capture -> Defeat / End12 */}
       {flow?.kind === 'warn' && (
         <WarnScreen
           warnings={warnings}
@@ -327,8 +378,39 @@ export function App() {
         />
       )}
 
-      {/* Outcome screens shown after summary & raid overlays finish */}
-      {!flow && state.outcome?.kind === 'defeat' && (
+      {/* Phase 2 Watchtower pre-battle raid option (NPC§5.2) */}
+      {!flow && state.pendingRaidChoice && (
+        <RaidPreBattleModal
+          raid={state.pendingRaidChoice}
+          regionIsHorse={regionIsHorse}
+          onAction={handleAction}
+        />
+      )}
+
+      {/* Phase 2 2-Beat Battle Screen (BP§18) */}
+      {!flow && !state.pendingRaidChoice && state.pendingBattle && (
+        <BattleScreen
+          battle={state.pendingBattle}
+          regionIsHorse={regionIsHorse}
+          onAction={handleAction}
+          onInspect={(p) => {
+            audioRef.current?.playUiEvent('ui_tap');
+            setInspectPayload(p);
+          }}
+        />
+      )}
+
+      {/* Phase 2 Bandit Chief Capture Modal (NPC§5.3) */}
+      {!flow && !state.pendingRaidChoice && !state.pendingBattle && state.pendingChiefChoice && (
+        <ChiefCaptureModal
+          capture={state.pendingChiefChoice}
+          regionIsHorse={regionIsHorse}
+          onAction={handleAction}
+        />
+      )}
+
+      {/* Outcome screens */}
+      {!flow && !state.pendingBattle && !state.pendingChiefChoice && state.outcome?.kind === 'defeat' && (
         <DefeatScreen
           state={state}
           hasPreviousSave={slots.length > 0}
@@ -340,7 +422,7 @@ export function App() {
         />
       )}
 
-      {!flow && state.outcome?.kind === 'end12' && (
+      {!flow && !state.pendingBattle && !state.pendingChiefChoice && state.outcome?.kind === 'end12' && (
         <End12Screen
           state={state}
           onContinuePlaying={() => handleAction({ type: 'dismiss_end12' })}

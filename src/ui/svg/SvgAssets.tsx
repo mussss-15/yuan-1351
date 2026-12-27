@@ -7,6 +7,18 @@ import flagPlayerSvg from './flag-player.svg?raw';
 import playerNan00Svg from './player-nan00.svg?raw';
 import raidWinSvg from './raid-win.svg?raw';
 import raidLostSvg from './raid-lost.svg?raw';
+import banditStarvingSvg from './bandit-starving.svg?raw';
+import banditForestSvg from './bandit-forest.svg?raw';
+import banditDeserterSvg from './bandit-deserter.svg?raw';
+import banditHorseSvg from './bandit-horse.svg?raw';
+import banditWaterSvg from './bandit-water.svg?raw';
+import banditSaltSvg from './bandit-salt.svg?raw';
+import mookBanditSvg from './mook-bandit.svg?raw';
+import mookMilitiaSvg from './mook-militia.svg?raw';
+import mookGarrisonSvg from './mook-garrison.svg?raw';
+import mookArcherSvg from './mook-archer.svg?raw';
+import mookHeavySvg from './mook-heavy.svg?raw';
+import mookCavalrySvg from './mook-cavalry.svg?raw';
 import type { BuildingId, BuildJob, SeasonIndex } from '../../engine/types';
 
 const SEASON_SVGS: Record<SeasonIndex, string> = {
@@ -14,6 +26,27 @@ const SEASON_SVGS: Record<SeasonIndex, string> = {
   1: villageSummerSvg,
   2: villageAutumnSvg,
   3: villageWinterSvg,
+};
+
+const BANDIT_PORTRAITS: Record<string, string> = {
+  starving_peasants: banditStarvingSvg,
+  forest_bandits: banditForestSvg,
+  deserters: banditDeserterSvg,
+  horse_bandits: banditHorseSvg,
+  water_bandits: banditWaterSvg,
+  raider_mobile: banditWaterSvg,
+  salt_smugglers: banditSaltSvg,
+};
+
+export type MookKind = 'bandit' | 'militia' | 'garrison' | 'archer' | 'heavy' | 'cavalry';
+
+const MOOK_SVGS: Record<MookKind, string> = {
+  bandit: mookBanditSvg,
+  militia: mookMilitiaSvg,
+  garrison: mookGarrisonSvg,
+  archer: mookArcherSvg,
+  heavy: mookHeavySvg,
+  cavalry: mookCavalrySvg,
 };
 
 function buildingVisualState(
@@ -61,6 +94,32 @@ export function FlagPlayer() {
 
 export function PlayerPortrait() {
   return <div class="portrait-box" aria-label="ภาพผู้เล่น หลินจื้อหย่วน" dangerouslySetInnerHTML={{ __html: playerNan00Svg }} />;
+}
+
+export function BanditPortrait(props: { banditId: string; isHorseRegion?: boolean; label?: string }) {
+  const key =
+    props.banditId === 'raider_mobile'
+      ? props.isHorseRegion
+        ? 'horse_bandits'
+        : 'water_bandits'
+      : props.banditId;
+  const svg = BANDIT_PORTRAITS[key] ?? banditForestSvg;
+  return (
+    <div
+      class="bandit-portrait-box"
+      aria-label={props.label ?? 'ภาพหัวหน้าโจร'}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}
+
+export function MookSprite(props: { kind: MookKind; flip?: boolean; className?: string }) {
+  return (
+    <div
+      class={`mook-sprite ${props.flip ? 'flip' : ''} ${props.className ?? ''}`}
+      dangerouslySetInnerHTML={{ __html: MOOK_SVGS[props.kind] }}
+    />
+  );
 }
 
 export function RaidSceneArt(props: { defended: boolean }) {

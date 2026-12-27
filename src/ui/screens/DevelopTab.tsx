@@ -2,28 +2,53 @@ import { BUILDINGS_DATA, CONSTANTS, TEXT_PHASE1 } from '../../engine/data';
 import { computeGranaryCap, computeWorkforce, getBuildingCost, totalSoldiers } from '../../engine/engine';
 import type { BuildingId, GameAction, GameState } from '../../engine/types';
 
-const PHASE1_IDS: readonly BuildingId[] = ['granary', 'irrigation', 'wall', 'barracks'];
+const STAGE1_IDS: readonly BuildingId[] = ['granary', 'irrigation', 'wall', 'barracks'];
+const STAGE2_IDS: readonly BuildingId[] = [...STAGE1_IDS, 'market', 'watchtower', 'workshop'];
+const STAGE3_IDS: readonly BuildingId[] = [...STAGE2_IDS, 'mine_smelter', 'armory', 'stable'];
 
 export function DevelopTab(props: { state: GameState; onAction: (action: GameAction) => void }) {
   const { state, onAction } = props;
   const W = computeWorkforce(state.civilians, totalSoldiers(state), state.policy.relief);
   const buildWorkers = Math.round((W * state.laborPct[4]) / 100);
 
-  // A-49: exact Phase 1 building descriptions (barracks only shows Stage 2 requirement)
+  const unlockedIds: readonly BuildingId[] =
+    state.stage >= 3 ? STAGE3_IDS : state.stage >= 2 ? STAGE2_IDS : STAGE1_IDS;
+
   const descFor = (id: BuildingId): string => {
-    if (id === 'granary') {
-      const curCap = Math.round(computeGranaryCap(state.civilians, state.buildings.granary));
-      const nextCap = Math.round(computeGranaryCap(state.civilians, state.buildings.granary + 1));
-      return `ความจุยุ้งหลวง ${curCap.toLocaleString()} → ${nextCap.toLocaleString()} · เน่าเสีย −0.5%`;
+    switch (id) {
+      case 'granary': {
+        const curCap = Math.round(computeGranaryCap(state.civilians, state.buildings.granary));
+        const nextCap = Math.round(computeGranaryCap(state.civilians, state.buildings.granary + 1));
+        return `ความจุยุ้งหลวง ${curCap.toLocaleString()} → ${nextCap.toLocaleString()} · เน่าเสีย −0.5%`;
+      }
+      case 'irrigation':
+        return TEXT_PHASE1.ui.B_IRRIG;
+      case 'wall':
+        return TEXT_PHASE1.ui.B_WALL;
+      case 'barracks':
+        return 'ปลดหน่วยขั้น 2 (พลหอก-โล่, หน้าไม้) · วินัยเริ่ม +5 ต่อระดับ · เงื่อนไขขึ้นขั้น 2';
+      case 'market':
+        return 'ปลดพืชเงินสด · รายได้การค้า +15% ต่อระดับ · เพดานตลาด D สูงขึ้น';
+      case 'watchtower':
+        return 'ระดับ 1 ปลดทางเลือกก่อนรบโจรและเห็นกลยุทธ์เด่นศัตรู · ระดับ 3 เห็นครบ 3 ตัวเลข';
+      case 'workshop':
+        return 'ผลผลิตหัตถกรรม (เงินและตีอาวุธ) +20% ต่อระดับ';
+      case 'mine_smelter':
+        return 'ผลผลิตไม้-แร่และเหล็ก +25% ต่อระดับ';
+      case 'armory':
+        return 'คุณภาพทัพ (Q) +0.05 ต่อระดับ (ใช้ในศึก 2 จังหวะ)';
+      case 'stable':
+        return 'ปลดล็อกทหารม้า (ม้าลาดตระเวน / ม้าหอก) · ผลิตม้าศึก +5 ตัว/ฤดู ต่อระดับ';
     }
-    if (id === 'irrigation') return TEXT_PHASE1.ui.B_IRRIG;
-    if (id === 'wall') return TEXT_PHASE1.ui.B_WALL;
-    return TEXT_PHASE1.ui.B_BARRACKS;
   };
 
   const stage2PopOk = state.civilians >= 1500;
   const stage2WallOk = state.buildings.wall >= 1;
   const stage2BarracksOk = state.buildings.barracks >= 1;
+
+  const stage3Node10Ok = state.localMap.ownedNodes.includes(10);
+  const stage3CountOk = state.localMap.ownedNodes.length >= 6;
+  const stage3PrestigeOk = state.prestige >= 20;
 
   return (
     <div class="main-scroll">
@@ -56,8 +81,77 @@ export function DevelopTab(props: { state: GameState; onAction: (action: GameAct
         )}
       </section>
 
-      {/* 4 Stage 1 Buildings */}
-      {PHASE1_IDS.map((id) => {
+      {/* Stage Promotion Checklist */}
+      {state.stage === 1 && (
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">ขึ้นขั้น 2 ป้อม</h2>
+            <span class="card-sub">
+              {state.stage2UpgradeSeasonsLeft > 0
+                ? `กำลังยกฐานะ! เหลือ ${state.stage2UpgradeSeasonsLeft} ฤดู`
+                : 'ใช้ 2 ฤดูหลังครบ · ปลดตลาด/หอลาดตระเวน/โรงช่าง'}
+            </span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 13px; text-align: center">
+            <div>
+              {stage2PopOk ? '☑' : '☐'} ประชากร
+              <br />
+              <b class={stage2PopOk ? 'val-pos' : 'val-neg'}>{state.civilians.toLocaleString()}/1,500</b>
+            </div>
+            <div>
+              {stage2WallOk ? '☑' : '☐'} กำแพง
+              <br />
+              <b class={stage2WallOk ? 'val-pos' : 'val-neg'}>{state.buildings.wall}/1</b>
+            </div>
+            <div>
+              {stage2BarracksOk ? '☑' : '☐'} ค่ายทหาร
+              <br />
+              <b class={stage2BarracksOk ? 'val-pos' : 'val-neg'}>{state.buildings.barracks}/1</b>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {state.stage === 2 && (
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">ขึ้นขั้น 3 เมืองอำเภอ</h2>
+            <span class="card-sub">มีผลทันทีเมื่อครบ · ปลดโรงหลอม/คลังอาวุธ/คอกม้า</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 13px; text-align: center">
+            <div>
+              {stage3Node10Ok ? '☑' : '☐'} ที่ว่าการอำเภอ
+              <br />
+              <b class={stage3Node10Ok ? 'val-pos' : 'val-neg'}>{stage3Node10Ok ? 'ครองแล้ว' : 'ยังไม่ครอง'}</b>
+            </div>
+            <div>
+              {stage3CountOk ? '☑' : '☐'} จุดท้องถิ่น
+              <br />
+              <b class={stage3CountOk ? 'val-pos' : 'val-neg'}>{state.localMap.ownedNodes.length}/6 จุด</b>
+            </div>
+            <div>
+              {stage3PrestigeOk ? '☑' : '☐'} บารมี
+              <br />
+              <b class={stage3PrestigeOk ? 'val-pos' : 'val-neg'}>{Math.round(state.prestige)}/20</b>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {state.stage >= 3 && (
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">ขั้น 3 เมืองอำเภอ (สูงสุดในเฟส 2)</h2>
+            <span class="card-sub">การตีเมืองแม่ขึ้นขั้น 4 เปิดในเฟส 4</span>
+          </div>
+          <div class="card-sub">
+            ครองจุดท้องถิ่นแล้ว {state.localMap.ownedNodes.length}/10 จุด · บารมี {Math.round(state.prestige)} · โจรปล้นจะสู้แบบรบ 2 จังหวะ
+          </div>
+        </section>
+      )}
+
+      {/* Unlocked Buildings for Current Stage (A-02, A-04) */}
+      {unlockedIds.map((id) => {
         const def = BUILDINGS_DATA.buildings.find((b) => b.id === id)!;
         const lv = state.buildings[id] ?? 0;
         const inQueue = state.buildQueue.some((j) => j.buildingId === id);
@@ -78,7 +172,11 @@ export function DevelopTab(props: { state: GameState; onAction: (action: GameAct
                 <div class="card-header">
                   <strong style="font-size: 16px">{def.th}</strong>
                   <span class="card-sub">
-                    {inQueue ? 'กำลังสร้าง' : lv > 0 ? `ระดับ ${lv} (สูงสุดขั้น 1)` : 'ยังไม่มี'}
+                    {inQueue
+                      ? 'กำลังสร้าง'
+                      : lv > 0
+                        ? `ระดับ ${lv}/${cost.maxLevel}`
+                        : 'ยังไม่มี'}
                   </span>
                 </div>
                 <div style="font-size: 13px; line-height: 1.4; margin: 2px 0">{descFor(id)}</div>
@@ -119,7 +217,7 @@ export function DevelopTab(props: { state: GameState; onAction: (action: GameAct
                       disabled={!canBuild}
                       onClick={() => onAction({ type: 'start_build', buildingId: id })}
                     >
-                      {inQueue ? 'อยู่ในคิว' : atMax ? 'เต็มขั้น 1' : 'สร้าง · 1 คำสั่ง'}
+                      {inQueue ? 'อยู่ในคิว' : atMax ? `เต็มขั้น ${state.stage}` : lv > 0 ? 'อัปเกรด · 1 คำสั่ง' : 'สร้าง · 1 คำสั่ง'}
                     </button>
                   </div>
                 </div>
@@ -128,34 +226,6 @@ export function DevelopTab(props: { state: GameState; onAction: (action: GameAct
           </section>
         );
       })}
-
-      {/* Stage 2 Checklist (AUDIT a: displayed as read-only checklist in Phase 1) */}
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">ขึ้นขั้น 2 ป้อม</h2>
-          <span class="card-sub">ใช้ 2 ฤดู · ขั้น 1 อาคารสูงสุดระดับ 1</span>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 13px; text-align: center">
-          <div>
-            {stage2PopOk ? '☑' : '☐'} ประชากร
-            <br />
-            <b class={stage2PopOk ? 'val-pos' : 'val-neg'}>{state.civilians.toLocaleString()}/1,500</b>
-          </div>
-          <div>
-            {stage2WallOk ? '☑' : '☐'} กำแพง
-            <br />
-            <b class={stage2WallOk ? 'val-pos' : 'val-neg'}>{state.buildings.wall}/1</b>
-          </div>
-          <div>
-            {stage2BarracksOk ? '☑' : '☐'} ค่ายทหาร
-            <br />
-            <b class={stage2BarracksOk ? 'val-pos' : 'val-neg'}>{state.buildings.barracks}/1</b>
-          </div>
-        </div>
-        <div class="card-sub">
-          หมายเหตุ: การผนวกหมู่บ้านและขึ้นขั้น 2 จะเปิดในเฟส 2 (แผนที่ท้องถิ่น)
-        </div>
-      </section>
     </div>
   );
 }

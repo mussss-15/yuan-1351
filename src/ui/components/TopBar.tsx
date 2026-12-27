@@ -10,6 +10,15 @@ export interface SourceInspectPayload {
   footnote?: string;
 }
 
+const STAGE_LABEL_TH: Record<number, string> = {
+  1: 'หมู่บ้าน',
+  2: 'ป้อม',
+  3: 'เมืองอำเภอ',
+  4: 'จังหวัด',
+  5: 'แคว้น',
+  6: 'ชิงแผ่นดิน',
+};
+
 export function fmtSigned(n: number): { text: string; cls: 'pos' | 'neg' | 'zero' } {
   const r = Math.round(n);
   if (r > 0) return { text: `+${r.toLocaleString()}`, cls: 'pos' };
@@ -23,12 +32,12 @@ export function TopBar(props: {
   onInspect: (payload: SourceInspectPayload) => void;
 }) {
   const { state, forecast, onInspect } = props;
-  const maxCmd = CONSTANTS.commands.per_stage.v[String(state.stage) as '1'];
+  const maxCmd = CONSTANTS.commands.per_stage.v[String(state.stage) as '1' | '2' | '3'];
 
   const dRoyal = fmtSigned(forecast.royalGrainAfter - state.stock.royal_grain);
   const dSilver = fmtSigned(forecast.silverAfter - state.stock.silver);
   const dMat = fmtSigned(forecast.materialsAfter - state.stock.materials);
-  const dIron = fmtSigned(forecast.ironAfter - state.stock.iron);
+  const dWeapons = fmtSigned(forecast.weaponsAfter - state.stock.weapons);
 
   const civNeedNow =
     state.civilians *
@@ -50,7 +59,7 @@ export function TopBar(props: {
         { key: 'tax', label: 'คาดว่าได้จากภาษีข้าวฤดูนี้', value: Math.round(forecast.grainTaxCollected), kind: 'add' },
         { key: 'quota', label: 'โควตาราชสำนัก (ใบไม้ร่วง)', value: -Math.round(forecast.quotaGrainPaid), kind: 'add' },
         { key: 'relief', label: 'แจกอุดส่วนขาด / เกินอิ่ม', value: -Math.round(forecast.royalReliefUsed + forecast.feastExtraUsed), kind: 'add' },
-        { key: 'sold', label: `เลี้ยงทหาร ${totalSoldiers(state)} คน (1.5/คน)`, value: -Math.round(forecast.soldierGrainNeed), kind: 'add' },
+        { key: 'sold', label: `เลี้ยงทหาร ${totalSoldiers(state)} คน (1.5/คน + ม้า)`, value: -Math.round(forecast.soldierGrainNeed), kind: 'add' },
         { key: 'over', label: `ล้นยุ้ง (ความจุ ${Math.round(cap)})`, value: -Math.round(forecast.overflowLoss), kind: 'add' },
         { key: 'spoil', label: 'เน่าเสียในยุ้ง', value: -Math.round(forecast.spoilLoss), kind: 'add' },
         { key: 'after', label: 'คาดว่าเหลือหลังจบฤดู (อากาศปกติ)', value: Math.round(forecast.royalGrainAfter), kind: 'total' },
@@ -66,7 +75,7 @@ export function TopBar(props: {
       items: [
         { key: 'cur', label: 'เงินในคลังปัจจุบัน', value: Math.round(state.stock.silver), kind: 'base' },
         { key: 'trade', label: `ภาษีการค้า (${state.policy.tradeTax}%)`, value: Math.round(forecast.tradeTaxSilver), kind: 'add' },
-        { key: 'craft', label: 'งานช่างทั่วไป (0.5/คน)', value: Math.round(forecast.craftSilver), kind: 'add' },
+        { key: 'craft', label: state.craftMode === 'general' ? 'งานช่างทั่วไป (0.5/คน)' : 'งานช่าง (กำลังตีอาวุธ)', value: Math.round(forecast.craftSilver), kind: 'add' },
         { key: 'upkeep', label: 'ค่าบำรุงอาคาร (2%)', value: -Math.round(forecast.buildingUpkeep), kind: 'add' },
         { key: 'sold', label: `เบี้ยทหาร ${totalSoldiers(state)} คน`, value: -Math.round(forecast.soldierSilverNeed), kind: 'add' },
         { key: 'quota', label: 'โควตาเงินการค้า (ใบไม้ร่วง)', value: -Math.round(forecast.quotaSilverPaid), kind: 'add' },
@@ -87,16 +96,18 @@ export function TopBar(props: {
     });
   };
 
-  const inspectIron = () => {
-    const minNeeded = Math.ceil(state.civilians * CONSTANTS.farming.tool_iron_ratio.v);
+  const inspectWeapons = () => {
+    const minIronNeeded = Math.ceil(state.civilians * CONSTANTS.farming.tool_iron_ratio.v);
     onInspect({
-      title: `เหล็ก ${Math.round(state.stock.iron).toLocaleString()}`,
-      description: TEXT_PHASE1.ui.V_IRON,
+      title: `อาวุธ ${Math.round(state.stock.weapons).toLocaleString()} · เหล็ก ${Math.round(state.stock.iron).toLocaleString()}`,
+      description: 'อาวุธใช้เกณฑ์และอัปเกรดหน่วยทหาร (AUDIT b: ช่อง 兵 แสดงอาวุธในขั้น 1–3) ช่างตีอาวุธ 0.5 ชิ้นต่อคน ใช้เหล็ก 0.5',
       items: [
-        { key: 'cur', label: 'เหล็กในคลังปัจจุบัน', value: Math.round(state.stock.iron), kind: 'base' },
-        { key: 'min', label: 'เกณฑ์ 2% ของพลเรือนสำหรับเครื่องมือใบไม้ผลิ', value: minNeeded, kind: 'base' },
-        { key: 'prod', label: `ผลิตจากภาคไม้-แร่ (โหมดเหล็ก ${state.miningMode[1]}%)`, value: Math.round(forecast.ironProduced), kind: 'add' },
-        { key: 'after', label: 'คาดว่าเหลือหลังจบฤดู', value: Math.round(forecast.ironAfter), kind: 'total' },
+        { key: 'curW', label: 'อาวุธในคลังปัจจุบัน', value: Math.round(state.stock.weapons), kind: 'base' },
+        { key: 'prodW', label: state.craftMode === 'weapons' ? 'คาดว่าตีอาวุธเพิ่มฤดูนี้' : 'โหมดช่างปัจจุบัน (งานทั่วไป)', value: Math.round(forecast.weaponsProduced), kind: 'add' },
+        { key: 'afterW', label: 'อาวุธหลังจบฤดู', value: Math.round(forecast.weaponsAfter), kind: 'total' },
+        { key: 'curI', label: 'เหล็กในคลังปัจจุบัน', value: Math.round(state.stock.iron), kind: 'base' },
+        { key: 'minI', label: 'เกณฑ์เหล็ก 2% ของพลเรือน (เครื่องมือใบไม้ผลิ)', value: minIronNeeded, kind: 'base' },
+        { key: 'afterI', label: 'เหล็กคาดว่าเหลือหลังจบฤดู', value: Math.round(forecast.ironAfter), kind: 'total' },
       ],
     });
   };
@@ -120,7 +131,9 @@ export function TopBar(props: {
         <div class="top-date">
           {SEASON_TH[state.season]} ค.ศ. {state.year}
         </div>
-        <div class="top-stage">ขั้น {state.stage} หมู่บ้าน</div>
+        <div class="top-stage">
+          ขั้น {state.stage} {STAGE_LABEL_TH[state.stage] ?? ''}
+        </div>
         <button
           type="button"
           class="cmd-badge"
@@ -170,35 +183,39 @@ export function TopBar(props: {
           </div>
         </button>
 
-        {/* A-47: Slot 4 displays Iron (鐵 เหล็ก) in Phase 1 */}
-        <button type="button" class="res-btn" onClick={inspectIron} aria-label="ดูที่มาเหล็ก">
+        {/* AUDIT (b) & A-47: From Phase 2 (Stages 1-3), Slot 4 displays 兵 อาวุธ */}
+        <button type="button" class="res-btn" onClick={inspectWeapons} aria-label="ดูที่มาอาวุธและเหล็ก">
           <div class="res-label">
-            <span class="zh-icon" aria-hidden="true">鐵</span>เหล็ก
+            <span class="zh-icon" aria-hidden="true">兵</span>อาวุธ
           </div>
           <div class="res-val">
-            {Math.round(state.stock.iron).toLocaleString()}
-            <span class={`res-delta ${dIron.cls}`}>{dIron.text}</span>
+            {Math.round(state.stock.weapons).toLocaleString()}
+            <span class={`res-delta ${dWeapons.cls}`}>{dWeapons.text}</span>
           </div>
         </button>
       </div>
 
-      {/* Row 3: Civ grain seasons left + civilians + approval (A-47 hides loyalty/prestige/merit) */}
+      {/* Row 3: Civ grain seasons left + civilians + approval + prestige (A-47: loyalty/merit still hidden until Phase 3) */}
       <div class="top-row3">
         <button type="button" class={civDanger ? 'civ-grain-warn' : ''} onClick={inspectCivGrain}>
-          ข้าวชาวบ้านพออีก {civSeasonsNow.toFixed(1)} ฤดู ⓘ
+          ข้าวชาวบ้าน {civSeasonsNow.toFixed(1)} ฤดู ⓘ
         </button>
         <button
           type="button"
           onClick={() =>
             onInspect({
-              title: `พลเรือน ${state.civilians.toLocaleString()} · ความนิยม ${Math.round(state.approval)}`,
-              description: `${TEXT_PHASE1.ui.V_POP} · ${TEXT_PHASE1.ui.V_POPULAR}`,
-              items: forecast.approvalBreakdown,
+              title: `พลเรือน ${state.civilians.toLocaleString()} · นิยม ${Math.round(state.approval)} · บารมี ${Math.round(state.prestige)}`,
+              description: `${TEXT_PHASE1.ui.V_POP} · ${TEXT_PHASE1.ui.V_POPULAR} · บารมีใช้เกลี้ยกล่อมจุดท้องถิ่น ชวนหัวหน้าโจร และขึ้นขั้น 3`,
+              items: [
+                ...forecast.approvalBreakdown,
+                { key: 'prestige', label: 'บารมีปัจจุบัน (เป้าหมายขั้น 3: 20)', value: Math.round(state.prestige), kind: 'base' },
+                { key: 'soldiers', label: `ทหารประจำการ/รวม (วินัย ${Math.round(state.discipline)})`, value: totalSoldiers(state), kind: 'base' },
+              ],
               footnote: 'คาดการณ์ความนิยมหลังจบฤดู (ไม่รวมโจรปล้น)',
             })
           }
         >
-          คน {state.civilians.toLocaleString()} · นิยม {Math.round(state.approval)} ⓘ
+          คน {state.civilians.toLocaleString()} · นิยม {Math.round(state.approval)} · บารมี {Math.round(state.prestige)} ⓘ
         </button>
       </div>
     </header>

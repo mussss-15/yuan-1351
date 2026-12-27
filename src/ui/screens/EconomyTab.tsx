@@ -229,7 +229,9 @@ export function EconomyTab(props: {
         <div style="border-top: 1px solid var(--border-soft); padding-top: 6px">
           <div class="card-header" style="margin-bottom: 4px">
             <span style="font-size: 13px; font-weight: 700">โหมดภาคไม้-แร่</span>
-            <span class="card-sub">{TEXT_PHASE1.ui.L_FOREST}</span>
+            <span class="card-sub">
+              เหล็กในคลัง {Math.round(state.stock.iron)} (เกณฑ์ 2%: {Math.ceil(state.civilians * CONSTANTS.farming.tool_iron_ratio.v)})
+            </span>
           </div>
           <div class="mode-row">
             {MINING_MODES.map((m) => {
@@ -248,12 +250,42 @@ export function EconomyTab(props: {
             })}
           </div>
         </div>
+
+        {/* Craft mode (General silver vs Forging weapons — A-47 unlocked in Phase 2) */}
+        <div style="border-top: 1px solid var(--border-soft); padding-top: 6px">
+          <div class="card-header" style="margin-bottom: 4px">
+            <span style="font-size: 13px; font-weight: 700">โหมดหัตถกรรม</span>
+            <span class="card-sub">
+              {state.craftMode === 'weapons'
+                ? `ตีอาวุธคาดได้ +${Math.round(forecast.weaponsProduced)} (ใช้เหล็ก)`
+                : `งานทั่วไปคาดได้ +${Math.round(forecast.craftSilver)} เงิน`}
+            </span>
+          </div>
+          <div class="btn-grid-2">
+            <button
+              type="button"
+              class={`mode-btn ${state.craftMode === 'general' ? 'active' : ''}`}
+              aria-pressed={state.craftMode === 'general'}
+              onClick={() => onAction({ type: 'set_craft_mode', mode: 'general' })}
+            >
+              งานทั่วไป (เงิน 0.5)
+            </button>
+            <button
+              type="button"
+              class={`mode-btn ${state.craftMode === 'weapons' ? 'active' : ''}`}
+              aria-pressed={state.craftMode === 'weapons'}
+              onClick={() => onAction({ type: 'set_craft_mode', mode: 'weapons' })}
+            >
+              ตีอาวุธ (0.5 · ใช้เหล็ก)
+            </button>
+          </div>
+        </div>
         <div class="card-sub">
-          ก่อสร้าง: {TEXT_PHASE1.ui.L_BUILD} · หัตถกรรม: {TEXT_PHASE1.ui.L_CRAFT}
+          ก่อสร้าง-เฝ้ายาม: แรงก่อสร้าง 1 หน่วย + ทหารบ้านในศึก 2 จังหวะ 0.15 คน
         </div>
       </section>
 
-      {/* Crop Selection (3 slots; cash_crop locked per A-06) */}
+      {/* Crop Selection (cash_crop unlocks once market >= 1 per A-06) */}
       <section class="card">
         <div class="card-header">
           <h2 class="card-title">ปีนี้ปลูกอะไร</h2>
@@ -288,10 +320,25 @@ export function EconomyTab(props: {
             <span class="crop-sub">{CONSTANTS.farming.crops.v.hardy.yield} ทนแล้ง</span>
           </button>
 
-          <button type="button" class="crop-btn" disabled title="ต้องมีตลาดระดับ 1">
-            <span class="crop-zh" aria-hidden="true" style="color: var(--ink-muted)">桑</span>
+          <button
+            type="button"
+            class={`crop-btn ${state.crop.type === 'cash_crop' ? 'active' : ''}`}
+            disabled={state.season !== 0 || (state.buildings.market ?? 0) < 1}
+            aria-pressed={state.crop.type === 'cash_crop'}
+            title={(state.buildings.market ?? 0) < 1 ? 'ต้องมีตลาดระดับ 1' : 'พืชเงินสด: ข้าว 6 + เงิน 4 ต่อแปลง'}
+            onClick={() => onAction({ type: 'set_crop', crop: 'cash_crop' })}
+          >
+            <span
+              class="crop-zh"
+              aria-hidden="true"
+              style={(state.buildings.market ?? 0) < 1 ? 'color: var(--ink-muted)' : ''}
+            >
+              桑
+            </span>
             <span class="crop-title">พืชเงินสด</span>
-            <span class="crop-sub">ต้องมีตลาด</span>
+            <span class="crop-sub">
+              {(state.buildings.market ?? 0) < 1 ? 'ต้องมีตลาด' : 'ข้าว 6 · เงิน 4'}
+            </span>
           </button>
         </div>
       </section>

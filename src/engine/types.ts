@@ -10,9 +10,30 @@ export type RegionId =
   | 'northwest'
   | 'sichuan_yunnan';
 
-export type BuildingId = 'granary' | 'irrigation' | 'wall' | 'barracks';
-export type UnitId = 'spear_militia';
-export type ResourceId = 'civ_grain' | 'royal_grain' | 'silver' | 'materials' | 'iron' | 'weapons';
+export type TerrainId = 'plain' | 'hill' | 'mountain' | 'river_basin' | 'coast';
+
+export type BuildingId =
+  | 'granary'
+  | 'irrigation'
+  | 'wall'
+  | 'barracks'
+  | 'market'
+  | 'watchtower'
+  | 'workshop'
+  | 'mine_smelter'
+  | 'armory'
+  | 'stable';
+
+export type UnitId =
+  | 'spear_militia'
+  | 'hunter_bow'
+  | 'scout_cavalry'
+  | 'spear_shield'
+  | 'crossbow'
+  | 'lancer_horse_archer'
+  | 'mercenaries';
+
+export type ResourceId = 'civ_grain' | 'royal_grain' | 'silver' | 'materials' | 'iron' | 'weapons' | 'horses';
 export type CropType = 'staple' | 'hardy' | 'cash_crop';
 export type WeatherKind = 'good' | 'normal' | 'bad' | 'disaster';
 export type OmenKind = 'good' | 'unclear' | 'bad';
@@ -21,7 +42,10 @@ export type QuotaChoice = 'over' | 'full' | 'half' | 'none';
 export type GrainTaxRate = 0 | 10 | 20 | 30 | 45;
 export type TradeTaxRate = 5 | 10 | 20 | 35;
 export type MiningMode = [number, number]; // [materials%, iron%]
-export type CraftMode = 'general';
+export type CraftMode = 'general' | 'weapons';
+
+export type TacticId = 'spear_wall' | 'cavalry_charge' | 'volley';
+export type Beat2Choice = 'advance' | 'all_in' | 'gamble' | 'retreat';
 
 export interface BreakdownItem {
   key: string;
@@ -97,21 +121,118 @@ export interface RiotReport {
   civiliansLost: number;
 }
 
+export interface BanditChiefInfo {
+  alias: string;
+  realNameTh: string;
+  realNameZh: string;
+  banditId: string;
+  banditTh: string;
+  banditZh: string;
+  skillId: string;
+}
+
+export interface PendingRaidPreBattle {
+  banditId: string;
+  banditTh: string;
+  banditZh: string;
+  banditForce: number;
+  baseForce: number;
+  optionKind: 'hungry_grain' | 'deserter_bribe' | 'mobile_wall' | 'salt_buy';
+  optionLabel: string;
+  optionDetail: string;
+  canUseOption: boolean;
+}
+
+export interface PendingChiefCapture {
+  chief: BanditChiefInfo;
+  source: 'raid_defended' | 'den_5' | 'den_6';
+  recruitChancePct: number;
+}
+
+export interface BattleSideSummary {
+  nameTh: string;
+  nameZh: string;
+  troops: number;
+  militia?: number;
+  quality: number;
+  morale: number;
+  comp: [number, number, number]; // [infantry, ranged, cavalry] shares 0..1
+  tacticWeights: [number, number, number]; // [charge, wall, volley] % sum 100
+  mookKind: 'bandit' | 'militia' | 'garrison' | 'archer';
+  banditId?: string;
+}
+
+export interface Beat1Snapshot {
+  ourTactic: TacticId;
+  enemyTactic: TacticId;
+  tacticMul: number;
+  outcome: 'win' | 'draw' | 'lose';
+  r1: number;
+  ourLossRate: number;
+  enemyLossRate: number;
+  ourMoraleAfter: number;
+  enemyMoraleAfter: number;
+  r2: number;
+  baseV: number;
+  winProbAdvance: number;
+}
+
+export interface BattleResultSummary {
+  won: boolean;
+  choice: Beat2Choice;
+  ourTotalLossRate: number;
+  enemyTotalLossRate: number;
+  ourSoldiersLost: number;
+  enemyTroopsLost: number;
+  vScore: number;
+  summaryText: string;
+  rewardsText?: string;
+}
+
+export interface ActiveBattleState {
+  context: 'attack_node' | 'bandit_sweep' | 'stage3_raid';
+  targetNodeId?: number;
+  locationTh: string;
+  terrain: TerrainId;
+  wallLevel: number;
+  isPlayerDefender: boolean;
+  r: number;
+  rLabel: string;
+  rBreakdown: BreakdownItem[];
+  ourSide: BattleSideSummary;
+  enemySide: BattleSideSummary;
+  intelLevel: number; // from watchtower
+  shieldVolleyProtected: boolean;
+  phase: 'beat1' | 'beat2' | 'resolved';
+  beat1?: Beat1Snapshot;
+  result?: BattleResultSummary;
+}
+
+export interface LocalMapState {
+  ownedNodes: number[];
+  clearedDens: number[];
+  denChiefs: Record<number, BanditChiefInfo>;
+  banditSweepSeasonsLeft: number;
+  attackedThisSeason: boolean;
+  returnedChief: null | {
+    chief: BanditChiefInfo;
+    forceMul: number;
+  };
+}
+
 export interface SeasonReport {
   year: number;
   season: SeasonIndex;
   isForecast: boolean;
   workforce: number;
   workforceBreakdown: BreakdownItem[];
-  // Step 6
   completedBuildings: BuildingId[];
   buildingUpkeep: number;
-  // Step 7
   materialsProduced: number;
   ironProduced: number;
+  weaponsProduced: number;
   craftSilver: number;
   tradeTaxSilver: number;
-  // Step 8
   weather: WeatherKind | null;
   sownArea: number;
   careFactor: number;
@@ -120,29 +241,24 @@ export interface SeasonReport {
   harvestBreakdown: BreakdownItem[];
   grainTaxCollected: number;
   civGrainFromHarvest: number;
-  // Step 9
   quotaApplied: QuotaChoice | null;
   quotaGrainPaid: number;
   quotaSilverPaid: number;
   loyaltyDelta: number;
   meritDelta: number;
-  // Step 10
   civNeed: number;
   civAteOwn: number;
   royalReliefUsed: number;
   feastExtraUsed: number;
   shortfall: number;
   shortfallRatio: number;
-  // Step 11
   soldierGrainNeed: number;
   soldierSilverNeed: number;
   soldiersUnpaid: boolean;
   soldiersDeserted: number;
-  // Step 12
   granaryCap: number;
   overflowLoss: number;
   spoilLoss: number;
-  // Step 13
   approvalBefore: number;
   approvalAfter: number;
   approvalBreakdown: BreakdownItem[];
@@ -153,10 +269,9 @@ export interface SeasonReport {
   starveDeaths: number;
   famineFlee: number;
   lowApprovalFlee: number;
-  // Step 16 & 18
   raid: RaidReport | null;
   riot: RiotReport | null;
-  // End-of-season snapshot
+  promotedToStage: StageId | null;
   civGrainBefore: number;
   civGrainAfter: number;
   royalGrainBefore: number;
@@ -167,6 +282,8 @@ export interface SeasonReport {
   materialsAfter: number;
   ironBefore: number;
   ironAfter: number;
+  weaponsBefore: number;
+  weaponsAfter: number;
   civGrainSeasonsLeft: number;
 }
 
@@ -188,9 +305,10 @@ export interface GameState {
   season: SeasonIndex;
   elapsed: number;
   stage: StageId;
+  stage2UpgradeSeasonsLeft: number;
   player: PlayerProfile;
   civilians: number;
-  soldiers: Record<UnitId, number>;
+  soldiers: Partial<Record<UnitId, number>>;
   discipline: number;
   stock: Record<ResourceId, number>;
   land: number;
@@ -217,8 +335,15 @@ export interface GameState {
     riotCalmSeasons: number;
     raidsTotal: number;
     raidsDefended: number;
+    battlesTotal: number;
+    battlesWon: number;
     end12Dismissed: boolean;
+    mercenariesHiredThisSeason: number;
   };
+  localMap: LocalMapState;
+  pendingBattle: ActiveBattleState | null;
+  pendingRaidChoice: PendingRaidPreBattle | null;
+  pendingChiefChoice: PendingChiefCapture | null;
   approval: number;
   loyalty: number;
   prestige: number;
@@ -241,6 +366,7 @@ export type GameAction =
   | { type: 'set_labor'; pct: [number, number, number, number, number] }
   | { type: 'apply_preset'; preset: 'spring_sow' | 'summer' | 'harvest' | 'winter' | 'war' }
   | { type: 'set_mining_mode'; mode: MiningMode }
+  | { type: 'set_craft_mode'; mode: CraftMode }
   | { type: 'set_crop'; crop: CropType }
   | { type: 'set_relief'; policy: ReliefPolicy }
   | { type: 'set_tax'; grainTax?: GrainTaxRate; tradeTax?: TradeTaxRate }
@@ -249,6 +375,18 @@ export type GameAction =
   | { type: 'demolish_building'; buildingId: BuildingId }
   | { type: 'clear_land' }
   | { type: 'recruit_spear'; count: number }
+  | { type: 'recruit_unit'; unitId: UnitId; count: number }
+  | { type: 'upgrade_unit'; fromUnit: UnitId; toUnit: UnitId; count: number }
+  | { type: 'train_army' }
+  | { type: 'bandit_sweep' }
+  | { type: 'persuade_node'; nodeId: number }
+  | { type: 'attack_node'; nodeId: number }
+  | { type: 'battle_beat1'; tactic: TacticId }
+  | { type: 'battle_beat2'; choice: Beat2Choice }
+  | { type: 'battle_auto_resolve' }
+  | { type: 'battle_dismiss' }
+  | { type: 'resolve_raid_option'; useOption: boolean }
+  | { type: 'resolve_chief_choice'; choice: 'execute' | 'release' | 'recruit' }
   | { type: 'goodwill_grain' }
   | { type: 'emergency_levy'; kind: 'silver' | 'civ_grain' }
   | { type: 'dismiss_end12' };
@@ -262,6 +400,15 @@ export type GameEventType =
   | 'build_completed'
   | 'land_cleared'
   | 'recruited'
+  | 'trained'
+  | 'node_annexed'
+  | 'battle_started'
+  | 'battle_beat1'
+  | 'battle_won'
+  | 'battle_lost'
+  | 'battle_retreated'
+  | 'chief_resolved'
+  | 'stage_promoted'
   | 'goodwill_given'
   | 'emergency_levy_taken'
   | 'season_ended'
@@ -288,6 +435,7 @@ export interface CreateStateOptions {
   examMode?: boolean;
   grainTax?: GrainTaxRate;
   tradeTax?: TradeTaxRate;
+  region?: RegionId;
 }
 
 export interface WarningItem {

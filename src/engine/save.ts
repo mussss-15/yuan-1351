@@ -1,12 +1,68 @@
 import { DATA_HASH, fnv1aHex } from './data';
-import type { GameState, SaveFile } from './types';
+import { generateBanditChief } from './localMap';
+import type { GameState, RegionId, SaveFile } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export type MigrationFn = (state: Record<string, unknown>) => Record<string, unknown>;
 
 export const migrations: Record<number, MigrationFn> = {
-  // Future versions add migrations[1] -> v2, etc.
+  // v1 (Phase 1) -> v2 (Phase 2: local map, 2-beat battle, Tier 1-2 units, Stage 2-3 buildings)
+  1: (oldState) => {
+    const s = JSON.parse(JSON.stringify(oldState)) as Record<string, any>;
+    const rng0 = (typeof s.rngState === 'number' ? s.rngState : 1351) >>> 0;
+    const region = (s.player?.region ?? 'mid_yangtze') as RegionId;
+    const c5 = generateBanditChief(rng0, 'forest_bandits', region);
+    const c6 = generateBanditChief(c5.nextRng, 'deserters', region);
+
+    s.stage2UpgradeSeasonsLeft = 0;
+    s.stock = { horses: 0, ...(s.stock ?? {}) };
+    s.buildings = {
+      granary: 0,
+      irrigation: 0,
+      wall: 0,
+      barracks: 0,
+      market: 0,
+      watchtower: 0,
+      workshop: 0,
+      mine_smelter: 0,
+      armory: 0,
+      stable: 0,
+      ...(s.buildings ?? {}),
+    };
+    s.silverSpent = {
+      granary: 0,
+      irrigation: 0,
+      wall: 0,
+      barracks: 0,
+      market: 0,
+      watchtower: 0,
+      workshop: 0,
+      mine_smelter: 0,
+      armory: 0,
+      stable: 0,
+      ...(s.silverSpent ?? {}),
+    };
+    s.counters = {
+      battlesTotal: 0,
+      battlesWon: 0,
+      mercenariesHiredThisSeason: 0,
+      ...(s.counters ?? {}),
+    };
+    s.localMap = {
+      ownedNodes: [1],
+      clearedDens: [],
+      denChiefs: { 5: c5.chief, 6: c6.chief },
+      banditSweepSeasonsLeft: 0,
+      attackedThisSeason: false,
+      returnedChief: null,
+    };
+    s.pendingBattle = null;
+    s.pendingRaidChoice = null;
+    s.pendingChiefChoice = null;
+    s.rngState = c6.nextRng;
+    return s;
+  },
 };
 
 export function computeChecksum(state: GameState): string {
@@ -60,13 +116,11 @@ export function parseAndValidateSave(rawJson: string): ParseSaveResult {
     return { ok: false, error: 'ไม่พบข้อมูลสถานะเกมในไฟล์เซฟ' };
   }
 
-  // Verify checksum before migration
   const expectedChecksum = computeChecksum(obj.state as GameState);
   if (typeof obj.checksum !== 'string' || obj.checksum !== expectedChecksum) {
     return { ok: false, error: 'Checksum ไม่ตรงกัน ไฟล์เซฟอาจเสียหายหรือถูกแก้ไข' };
   }
 
-  // Validate required core state shape
   const st = obj.state as Partial<GameState>;
   if (
     typeof st.seed !== 'number' ||
@@ -81,7 +135,6 @@ export function parseAndValidateSave(rawJson: string): ParseSaveResult {
     return { ok: false, error: 'ข้อมูลในไฟล์เซฟไม่ครบถ้วนตามโครงสร้างเกม' };
   }
 
-  // Run migrations sequentially if version < SAVE_VERSION
   let migratedState = obj.state as unknown as Record<string, unknown>;
   let ver = obj.version;
   while (ver < SAVE_VERSION) {

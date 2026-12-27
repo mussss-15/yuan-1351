@@ -156,6 +156,53 @@ function synthSfx(id: string, variantIdx: number, durationSec: number, sr: numbe
       const drum = Math.sin(2 * Math.PI * 150 * t) * Math.exp(-t * 6) * 0.45;
       const fiddle = Math.sin(2 * Math.PI * f * t) * Math.sin(Math.PI * p) * 0.42;
       v = drum + fiddle;
+    } else if (id === 'war_start') {
+      // Battle war drum + short bronze horn call (distinct from sea_end)
+      const drum = Math.sin(2 * Math.PI * (185 + 90 * Math.exp(-t * 20)) * t) * Math.exp(-t * 4.2) * 0.55;
+      const horn =
+        t > 0.12
+          ? (Math.sin(2 * Math.PI * 330 * t) * 0.4 + Math.sin(2 * Math.PI * 660 * t) * 0.2) *
+            Math.sin(Math.min(1, (t - 0.12) / 0.12) * (Math.PI / 2)) *
+            Math.exp(-(t - 0.12) * 2.2)
+          : 0;
+      v = drum + horn;
+    } else if (id === 'war_spear') {
+      // Heavy wooden spear shafts planting + metallic tip lock
+      const thump = Math.sin(2 * Math.PI * 240 * pitchShift * t) * Math.exp(-t * 24) * 0.5;
+      const metal = Math.sin(2 * Math.PI * 1240 * pitchShift * t) * Math.exp(-t * 18) * 0.28;
+      v = thump + metal + rand() * 0.22 * Math.exp(-t * 32);
+    } else if (id === 'war_horse') {
+      // Rhythmic galloping hoofbeats (triple-beat cadence)
+      const beat = (t * 9.5) % 1;
+      const hoof = Math.exp(-beat * 34) * (0.65 + 0.35 * Math.sin(2 * Math.PI * 2.4 * t));
+      v = (Math.sin(2 * Math.PI * 210 * pitchShift * t) * 0.55 + rand() * 0.35) * hoof * Math.sin(Math.PI * p) * 0.65;
+    } else if (id === 'war_volley') {
+      // Twang of bows + sharp whistling arrows
+      const twang = Math.sin(2 * Math.PI * (520 + 280 * Math.exp(-t * 16)) * pitchShift * t) * Math.exp(-t * 12) * 0.35;
+      const whoosh = rand() * Math.sin(Math.PI * p) * 0.38;
+      v = twang + whoosh;
+    } else if (id === 'war_counter') {
+      // Crisp double bronze chime + sharp plucked accent (counter tactic won!)
+      const c1 = Math.sin(2 * Math.PI * 659.25 * t) * Math.exp(-t * 7) * 0.45;
+      const c2 = t > 0.14 ? Math.sin(2 * Math.PI * 880 * (t - 0.14)) * Math.exp(-(t - 0.14) * 5.5) * 0.5 : 0;
+      v = c1 + c2;
+    } else if (id === 'war_allin') {
+      // Rapid escalating war drum roll (Beat 2 all-in / gamble)
+      const roll = Math.exp(-((t * 12) % 1) * 18);
+      v = (Math.sin(2 * Math.PI * 200 * t) * 0.6 + rand() * 0.25) * roll * (0.4 + 0.6 * p) * 0.65;
+    } else if (id === 'war_retreat') {
+      // Descending horn signal (orderly retreat, distinct from war_lose)
+      const f = 523.25 - 160 * p;
+      v = (Math.sin(2 * Math.PI * f * t) * 0.5 + Math.sin(2 * Math.PI * f * 2 * t) * 0.15) * Math.sin(Math.PI * p) * 0.48;
+    } else if (id === 'war_fire') {
+      // Crackling fire burst
+      const crack = Math.pow(Math.abs(rand()), 3) * (rand() > 0 ? 1 : -1);
+      v = (rand() * 0.25 + crack * 0.85) * Math.sin(Math.PI * p) * 0.55;
+    } else if (id === 'war_march') {
+      // Steady footstep + drum cadence (army training / march)
+      const step = (t * 4.0) % 1;
+      const env = Math.exp(-step * 26);
+      v = (Math.sin(2 * Math.PI * 195 * pitchShift * t) * 0.5 + rand() * 0.35) * env * 0.5;
     }
 
     // Gentle 3ms fade-out at end to avoid DC click (zero silence at start!)
@@ -194,6 +241,14 @@ function synthAmbience(id: string, sr: number, loopSamples: number, padSamples: 
     } else if (id === 'amb_winter') {
       // Low howling wind (period-locked harmonic)
       extra = Math.sin(2 * Math.PI * 180 * t) * windMod * 0.03;
+    } else if (id === 'amb_field') {
+      // Open battlefield wind + distant banner snap
+      const gust = Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * 3 * t) / LSec), 4);
+      extra = lp * gust * 0.09 + Math.sin(2 * Math.PI * 140 * t) * gust * 0.02;
+    } else if (id === 'amb_night') {
+      // Quiet night air + gentle cricket pulse
+      const chirp = Math.pow(Math.max(0, Math.sin((2 * Math.PI * 6 * t) / LSec)), 16);
+      extra = Math.sin(2 * Math.PI * 2600 * t) * chirp * 0.015;
     }
     core[i] = Math.max(-0.5, Math.min(0.5, lp * 0.12 * (0.6 + 0.4 * windMod) + extra));
   }
@@ -219,7 +274,6 @@ function synthVillageMusic(sr: number, loopSamples: number, padSamples: number):
     const t = i / sr;
     let l = 0;
     let r = 0;
-    // Soft low A drone breathing gently across loop period
     const breath = 0.03 * (0.5 + 0.5 * Math.sin((2 * Math.PI * t) / LSec));
     const drone = Math.sin(2 * Math.PI * 110 * t) * breath;
     l += drone;
@@ -240,12 +294,61 @@ function synthVillageMusic(sr: number, loopSamples: number, padSamples: number):
   return [padLoop(left, padSamples), padLoop(right, padSamples)];
 }
 
+/**
+ * Synchronized 2-layer combat music (AU§3 + ARCHITECTURE §6):
+ * - base: tense war drum ostinato + low drone (Beat 1 + Beat 2)
+ * - pipa: urgent plucked pentatonic melody A-C-D-E-D (fades in on Beat 2, exact same length)
+ */
+function synthBattleMusicLayers(
+  sr: number,
+  loopSamples: number,
+  padSamples: number,
+): { base: [Float32Array, Float32Array]; pipa: [Float32Array, Float32Array] } {
+  const baseL = new Float32Array(loopSamples);
+  const baseR = new Float32Array(loopSamples);
+  const pipaL = new Float32Array(loopSamples);
+  const pipaR = new Float32Array(loopSamples);
+  const LSec = loopSamples / sr;
+  const beats = 24; // 12s -> 120 BPM (exact integer cycles per loop!)
+  const beatDur = LSec / beats;
+  const pipaNotes = [440, 523.25, 587.33, 659.25, 587.33, 523.25, 440, 392.0];
+
+  for (let i = 0; i < loopSamples; i++) {
+    const t = i / sr;
+    const beatPos = (t / beatDur) % 1;
+    const beatIdx = Math.floor(t / beatDur) % beats;
+
+    // Layer 1 (Base): driving war drum + tension drone
+    const accent = beatIdx % 4 === 0 ? 1.0 : beatIdx % 2 === 0 ? 0.65 : 0.35;
+    const drumF = 165 + 75 * Math.exp(-beatPos * 28);
+    const drum = Math.sin(2 * Math.PI * drumF * (beatPos * beatDur)) * Math.exp(-beatPos * 12) * accent * 0.24;
+    const drone = Math.sin(2 * Math.PI * 110 * t) * 0.045;
+    baseL[i] = Math.max(-0.7, Math.min(0.7, drum + drone));
+    baseR[i] = Math.max(-0.7, Math.min(0.7, drum * 0.95 + drone));
+
+    // Layer 2 (Pipa): urgent eighth-note arpeggio synchronized to exact beat grid
+    const subPos = (t / (beatDur / 2)) % 1;
+    const subIdx = Math.floor(t / (beatDur / 2));
+    const f = pipaNotes[subIdx % pipaNotes.length]!;
+    const pEnv = Math.min(1, subPos / 0.04) * Math.exp(-subPos * 7.5);
+    const pTone = (Math.sin(2 * Math.PI * f * t) * 0.7 + Math.sin(2 * Math.PI * f * 2 * t) * 0.25) * pEnv * 0.2;
+    pipaL[i] = Math.max(-0.7, Math.min(0.7, pTone * 0.85));
+    pipaR[i] = Math.max(-0.7, Math.min(0.7, pTone * 1.0));
+  }
+
+  return {
+    base: [padLoop(baseL, padSamples), padLoop(baseR, padSamples)],
+    pipa: [padLoop(pipaL, padSamples), padLoop(pipaR, padSamples)],
+  };
+}
+
 let generated = 0;
 const PAD_SEC = audioManifest.music_loop_rule.loop_pad_sec;
+const TARGET_MAX_PHASE = 2;
 
-// Phase 1 SFX (21 IDs, 36 files)
+// Phase 1 + Phase 2 SFX
 for (const sfx of audioManifest.sfx) {
-  if (sfx.phase !== 1) continue;
+  if (sfx.phase > TARGET_MAX_PHASE) continue;
   for (let v = 1; v <= sfx.variants; v++) {
     const fname = `${sfx.id}_${String(v).padStart(2, '0')}.wav`;
     const pcm = synthSfx(sfx.id, v, sfx.durationSec, 22050);
@@ -254,22 +357,29 @@ for (const sfx of audioManifest.sfx) {
   }
 }
 
-// Phase 1 Ambience (4 files)
+// Phase 1 + Phase 2 Ambience
 for (const amb of audioManifest.ambience) {
-  if (amb.phase !== 1) continue;
+  if (amb.phase > TARGET_MAX_PHASE) continue;
   const padSamples = Math.round(amb.sampleRate * PAD_SEC);
   const pcm = synthAmbience(amb.id, amb.sampleRate, amb.loopSamples, padSamples);
   writeWav(path.join(OUT_DIR, `${amb.id}.wav`), amb.sampleRate, [pcm]);
   generated++;
 }
 
-// Phase 1 Music (mus_village)
+// Phase 1 + Phase 2 Music (mus_village + 2-layer mus_battle)
 for (const mus of audioManifest.music) {
-  if (mus.phase !== 1) continue;
+  if (mus.phase > TARGET_MAX_PHASE) continue;
   const padSamples = Math.round(mus.sampleRate * PAD_SEC);
-  const [l, r] = synthVillageMusic(mus.sampleRate, mus.loopSamples, padSamples);
-  writeWav(path.join(OUT_DIR, `${mus.id}.wav`), mus.sampleRate, [l, r]);
-  generated++;
+  if (mus.id === 'mus_village') {
+    const [l, r] = synthVillageMusic(mus.sampleRate, mus.loopSamples, padSamples);
+    writeWav(path.join(OUT_DIR, `${mus.layers[0]}.wav`), mus.sampleRate, [l, r]);
+    generated++;
+  } else if (mus.id === 'mus_battle') {
+    const { base, pipa } = synthBattleMusicLayers(mus.sampleRate, mus.loopSamples, padSamples);
+    writeWav(path.join(OUT_DIR, `${mus.layers[0]}.wav`), mus.sampleRate, base);
+    writeWav(path.join(OUT_DIR, `${mus.layers[1]}.wav`), mus.sampleRate, pipa);
+    generated += 2;
+  }
 }
 
-console.log(`Generated ${generated} Phase 1 placeholder WAV files in public/audio/`);
+console.log(`Generated ${generated} Phase 1–2 placeholder WAV files in public/audio/`);

@@ -795,3 +795,231 @@ select {
   z-index: 60;
   text-align: center;
 }
+
+/* Phase 2: Local Map (10 nodes) */
+.local-map-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.local-map-svg-wrap {
+  position: relative;
+  flex: 1 1 56%;
+  min-height: 240px;
+  overflow: hidden;
+  background: #ecdcb4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.local-map-svg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  display: block;
+}
+
+.map-overlay-badge {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  background: rgba(28, 22, 18, 0.88);
+  color: var(--ink-light);
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.local-map-sheet {
+  border-top: 3px solid var(--ink);
+  background: var(--paper-card);
+  padding: 8px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+
+/* Phase 2: Battle Screen (2-Beat) */
+.battle-header {
+  background: var(--ink);
+  color: var(--ink-light);
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  border-bottom: 3px solid var(--gold);
+  flex: none;
+}
+
+.battle-side-box {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 0;
+}
+
+.battle-side-text {
+  min-width: 0;
+  line-height: 1.25;
+  font-size: 13px;
+}
+
+.battle-side-name {
+  font-family: 'Trirong', serif;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.battle-side-sub {
+  font-size: 12px;
+  color: var(--ink-sub);
+}
+
+.battle-portrait-mini {
+  width: 48px;
+  height: 60px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.battle-portrait-mini .portrait-box,
+.battle-portrait-mini .bandit-portrait-box,
+.battle-portrait-mini .flag-box {
+  width: 100%;
+  height: 100%;
+}
+
+.bandit-portrait-box {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+}
+
+.bandit-portrait-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.battlefield-stage {
+  background: linear-gradient(180deg, #e7c88a 0%, #d8ae68 48%, #c99e58 52%, #bfa065 100%);
+  border-bottom: 3px solid var(--ink);
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+
+.battlefield-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.battlefield-half {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 54px;
+}
+
+.battlefield-divider {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #8a5a34 0 12px, transparent 12px 20px);
+  opacity: 0.7;
+}
+
+.battlefield-flag-mini {
+  width: 28px;
+  height: 36px;
+  flex: none;
+}
+
+.battlefield-flag-mini .flag-box {
+  width: 28px;
+  height: 36px;
+}
+
+.mook-grid {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+
+.mook-sprite {
+  width: 28px;
+  height: 32px;
+  flex: none;
+}
+
+.mook-sprite.flip {
+  transform: scaleX(-1);
+}
+
+.mook-sprite svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.battle-intel-box {
+  background: var(--paper-hi);
+  border-left: 3px solid var(--gold);
+  padding: 5px 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.tactic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.tactic-btn {
+  min-height: 82px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper-hi);
+  color: var(--ink);
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.tactic-btn:active:not(:disabled) {
+  background: var(--paper-dark);
+}
+
+.tactic-btn:disabled {
+  border-color: var(--border-disabled);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+

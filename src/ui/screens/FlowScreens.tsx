@@ -1,7 +1,15 @@
 import { BUILDINGS_DATA, SEASON_SHORT_TH, SEASON_TH, SEASON_ZH, TEXT_PHASE1 } from '../../engine/data';
 import { formatTemplate } from '../../engine/bandits';
-import type { GameState, RaidReport, SeasonReport, WarningItem } from '../../engine/types';
-import { RaidSceneArt } from '../svg/SvgAssets';
+import type {
+  GameAction,
+  GameState,
+  PendingChiefCapture,
+  PendingRaidPreBattle,
+  RaidReport,
+  SeasonReport,
+  WarningItem,
+} from '../../engine/types';
+import { BanditPortrait, RaidSceneArt } from '../svg/SvgAssets';
 import type { SourceInspectPayload } from '../components/TopBar';
 
 export function WarnScreen(props: {
@@ -88,6 +96,28 @@ export function SummaryScreen(props: {
       </header>
 
       <div class="main-scroll">
+        {/* Stage Promotion Banner (BP§10) */}
+        {report.promotedToStage && (
+          <section class="card" style="border-color: var(--gold); background: #fff9e6">
+            <div style="display: flex; gap: 10px; align-items: center">
+              <span class="zh-icon" aria-hidden="true" style="font-size: 28px; color: var(--cinnabar)">
+                升
+              </span>
+              <div>
+                <strong style="color: var(--cinnabar); font-size: 16px">
+                  เลื่อนขึ้นเป็นขั้น {report.promotedToStage}{' '}
+                  {report.promotedToStage === 2 ? 'ป้อม' : 'เมืองอำเภอ'}!
+                </strong>
+                <div style="font-size: 13px">
+                  {report.promotedToStage === 2
+                    ? 'ปลดล็อกคำสั่ง 4/ฤดู · อาคารตลาด หอลาดตระเวน โรงช่าง · ทหารรับจ้าง'
+                    : 'ปลดล็อกโรงหลอม คลังอาวุธ คอกม้า · อาคารสร้างได้ถึงระดับ 3'}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Completed buildings */}
         {report.completedBuildings.length > 0 && (
           <section class="card">
@@ -652,3 +682,137 @@ export function End12Screen(props: {
     </div>
   );
 }
+
+export function RaidPreBattleModal(props: {
+  raid: PendingRaidPreBattle;
+  regionIsHorse: boolean;
+  onAction: (action: GameAction) => void;
+}) {
+  const { raid, regionIsHorse, onAction } = props;
+  return (
+    <div class="overlay-screen" role="dialog" aria-modal="true" aria-label="หอลาดตระเวนแจ้งข่าวโจร">
+      <header class="screen-header screen-header-danger">
+        <div>
+          <h1>หอลาดตระเวนพบ{raid.banditTh}</h1>
+          <div style="font-size: 13px; color: var(--ink-sub)">
+            กำลังโจรราว {raid.banditForce} · มีทางเลือกก่อนปะทะ (NPC§5.2)
+          </div>
+        </div>
+        <span class="zh-icon" aria-hidden="true" style="font-size: 26px; color: var(--gold-bright)">
+          {raid.banditZh}
+        </span>
+      </header>
+
+      <div class="main-scroll">
+        <section class="card">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div style="width: 78px; flex: none">
+              <BanditPortrait banditId={raid.banditId} isHorseRegion={regionIsHorse} label={raid.banditTh} />
+            </div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+              <strong style="font-size: 16px">{raid.banditTh}</strong>
+              <div style="font-size: 14px">
+                หอลาดตระเวนเห็นกองโจรแต่ไกล ท่านจะใช้ทางเลือกพิเศษหรือจะยกกำลังเข้าปะทะโดยตรง?
+              </div>
+              <div class="card-sub">
+                ทางเลือกพิเศษ: <b>{raid.optionLabel}</b>
+                {raid.optionDetail ? ` (${raid.optionDetail})` : ''}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+          <button
+            type="button"
+            class="btn btn-primary"
+            disabled={!raid.canUseOption}
+            onClick={() => onAction({ type: 'resolve_raid_option', useOption: true })}
+          >
+            {raid.canUseOption ? raid.optionLabel : `${raid.optionLabel} (ทรัพยากรไม่พอ)`}
+          </button>
+          <button
+            type="button"
+            class="btn"
+            onClick={() => onAction({ type: 'resolve_raid_option', useOption: false })}
+          >
+            ไม่เจรจา — ออกรับศึกโดยตรง
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ChiefCaptureModal(props: {
+  capture: PendingChiefCapture;
+  regionIsHorse: boolean;
+  onAction: (action: GameAction) => void;
+}) {
+  const { capture, regionIsHorse, onAction } = props;
+  const { chief, recruitChancePct } = capture;
+  return (
+    <div class="overlay-screen" role="dialog" aria-modal="true" aria-label="จับหัวหน้าโจรได้">
+      <header class="screen-header">
+        <div>
+          <h1>จับหัวหน้าโจรได้แล้ว!</h1>
+          <div style="font-size: 13px; color: var(--ink-sub)">
+            ฉายา “{chief.alias}” · เผยชื่อจริง {chief.realNameTh} ({chief.realNameZh})
+          </div>
+        </div>
+        <span class="zh-icon" aria-hidden="true" style="font-size: 28px; color: var(--gold-bright)">
+          賊
+        </span>
+      </header>
+
+      <div class="main-scroll">
+        <section class="card">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <div style="width: 86px; flex: none">
+              <BanditPortrait banditId={chief.banditId} isHorseRegion={regionIsHorse} label={chief.alias} />
+            </div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+              <strong style="font-size: 17px; font-family: 'Trirong', serif">
+                “{chief.alias}” — {chief.realNameTh}{' '}
+                <span class="zh-icon" style="color: var(--cinnabar)">
+                  {chief.realNameZh}
+                </span>
+              </strong>
+              <div style="font-size: 14px">
+                หลังตีรังโจรแตก ทหารจับตัวหัวหน้าโจรมาคุกเข่าต่อหน้าท่าน จงตัดสินชะตาเขา:
+              </div>
+              <div class="card-sub">
+                สูตรชวนเข้ากอง (NPC§5.3 / A-28): 20% + บารมี×2 (เพดาน 80%) · พลาดจะหลบหนี
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+          <button
+            type="button"
+            class="btn btn-primary"
+            onClick={() => onAction({ type: 'resolve_chief_choice', choice: 'recruit' })}
+          >
+            <span class="zh-icon">招</span> ชวนเข้ากอง (โอกาส {recruitChancePct}% · สำเร็จได้ทหาร +10 คน)
+          </button>
+          <button
+            type="button"
+            class="btn"
+            onClick={() => onAction({ type: 'resolve_chief_choice', choice: 'execute' })}
+          >
+            <span class="zh-icon">斬</span> ประหาร (บารมี +2)
+          </button>
+          <button
+            type="button"
+            class="btn"
+            onClick={() => onAction({ type: 'resolve_chief_choice', choice: 'release' })}
+          >
+            <span class="zh-icon">釋</span> ปล่อยตัว (ความน่าเชื่อถือ +4)
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+

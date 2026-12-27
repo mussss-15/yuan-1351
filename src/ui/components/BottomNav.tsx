@@ -10,7 +10,7 @@ interface TabItem {
 const TABS: TabItem[] = [
   { id: 'economy', zh: '糧', th: 'เศรษฐกิจ' },
   { id: 'develop', zh: '工', th: 'พัฒนา' },
-  { id: 'map', zh: '圖', th: 'แผนที่', locked: true },
+  { id: 'map', zh: '圖', th: 'แผนที่' },
   { id: 'politics', zh: '政', th: 'การเมือง', locked: true },
   { id: 'chronicle', zh: '史', th: 'พงศาวดาร' },
 ];

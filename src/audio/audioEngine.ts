@@ -1,7 +1,7 @@
 import audioManifest from '../../data/audio_manifest.json';
 import { triggerVibration } from '../platform/device';
 import type { AudioSettings } from '../platform/storage';
-import type { GameEvent, SeasonIndex } from '../engine/types';
+import type { GameEvent, SeasonIndex, TacticId } from '../engine/types';
 
 export type UiAudioEvent = 'ui_tap' | 'ui_confirm' | 'ui_back' | 'ui_tab' | 'ui_denied' | 'ui_slider';
 
@@ -27,6 +27,12 @@ const SEASON_CUE_ID: Record<SeasonIndex, string> = {
   1: 'sea_summer',
   2: 'sea_autumn',
   3: 'sea_winter',
+};
+
+const TACTIC_SFX_ID: Record<TacticId, string> = {
+  spear_wall: 'war_spear',
+  cavalry_charge: 'war_horse',
+  volley: 'war_volley',
 };
 
 function dbToLinear(db: number): number {
@@ -59,6 +65,16 @@ export class YuanAudioEngine {
   private musicGainNode: GainNode | null = null;
   private musicRestTimer: number | null = null;
   private musicActive = false;
+  private musicTrackStartedAt = 0;
+  private musicTrackLoopSec = 16;
+  private savedVillageOffsetSec = 0;
+
+  // Phase 2 synchronized 2-layer combat music (AU§3 & ARCHITECTURE §6)
+  private inBattle = false;
+  private battleBaseSource: AudioBufferSourceNode | null = null;
+  private battleBaseGain: GainNode | null = null;
+  private battlePipaSource: AudioBufferSourceNode | null = null;
+  private battlePipaGain: GainNode | null = null;
 
   private ambSource: AudioBufferSourceNode | null = null;
   private ambGainNode: GainNode | null = null;
@@ -123,8 +139,10 @@ export class YuanAudioEngine {
 
     if (!this.musicActive) {
       this.musicActive = true;
-      void this.startMusicCycle('mus_village');
-      void this.switchAmbience(SEASON_AMB_ID[season]);
+      if (!this.inBattle) {
+        void this.startMusicCycle('mus_village');
+        void this.switchAmbience(SEASON_AMB_ID[season]);
+      }
     }
   }
 
@@ -169,25 +187,212 @@ export class YuanAudioEngine {
           this.playSfxById('eco_grain_in');
           break;
         case 'build_started':
-          this.playSfxById('eco_build_start');
-          break;
         case 'build_demolished':
           this.playSfxById('eco_build_start');
           break;
         case 'land_cleared':
         case 'recruited':
+        case 'emergency_levy_taken':
           this.playSfxById('eco_silver');
           break;
         case 'goodwill_given':
           this.playSfxById('eco_grain_out');
           break;
-        case 'emergency_levy_taken':
-          this.playSfxById('eco_silver');
+        case 'trained':
+          this.playSfxById('war_march');
+          break;
+        case 'battle_started':
+          this.enterBattleAudio();
+          break;
+        case 'battle_beat1': {
+          const p = ev.payload as { ourTactic?: TacticId; outcome?: 'win' | 'draw' | 'lose' } | undefined;
+          this.playBattleBeat1Sequence(p?.ourTactic ?? 'spear_wall', p?.outcome === 'win');
+          this.enterBattleBeat2Audio();
+          break;
+        }
+        case 'battle_won':
+          this.playBattleResultSequence('win');
+          break;
+        case 'battle_lost':
+          this.playBattleResultSequence('lose');
+          break;
+        case 'battle_retreated':
+          // AU§6.2: Retreat plays war_retreat ONLY, skipping war_lose
+          this.playBattleResultSequence('retreat');
+          break;
+        case 'stage_promoted':
+          // A-24: pol_rankup is Phase 3; Phase 2 has visual + text promotion with no extra audio
           break;
         default:
           break;
       }
     }
+  }
+
+  /**
+   * AU§3 & ARCHITECTURE §6: Enter battle audio.
+   * Cut mus_village (saving its loop offset), wait 0.4s silence, then start synchronized
+   * mus_battle_base + mus_battle_pipa (pipa gain=0 until Beat 2) and switch ambience to amb_field.
+   */
+  public enterBattleAudio(): void {
+    this.skipSequence();
+    this.inBattle = true;
+    this.playSfxById('war_start');
+
+    if (!this.ctx) return;
+
+    // Save current village music offset & stop village track
+    if (this.musicRestTimer !== null) {
+      window.clearTimeout(this.musicRestTimer);
+      this.musicRestTimer = null;
+    }
+    if (this.musicSource) {
+      const elapsed = Math.max(0, this.ctx.currentTime - this.musicTrackStartedAt);
+      this.savedVillageOffsetSec =
+        this.musicTrackLoopSec > 0 ? (this.savedVillageOffsetSec + elapsed) % this.musicTrackLoopSec : 0;
+      try {
+        this.musicSource.stop();
+      } catch {
+        // ignore
+      }
+      this.musicSource = null;
+      this.musicGainNode = null;
+    }
+
+    void this.switchAmbience('amb_field');
+
+    // AU§3: 0.4s silence before battle music starts
+    this.sequenceTimers.push(
+      window.setTimeout(() => {
+        if (this.inBattle) {
+          void this.startBattleMusicLayers();
+        }
+      }, 400),
+    );
+  }
+
+  private async startBattleMusicLayers(): Promise<void> {
+    if (!this.ctx || !this.channelGains.music || !this.inBattle) return;
+    const track = audioManifest.music.find((m) => m.id === 'mus_battle');
+    if (!track || track.layers.length < 2) return;
+
+    const [baseBuf, pipaBuf] = await Promise.all([
+      this.loadBuffer(`${this.baseUrl}audio/${track.layers[0]}.wav`),
+      this.loadBuffer(`${this.baseUrl}audio/${track.layers[1]}.wav`),
+    ]);
+    if (!baseBuf || !pipaBuf || !this.ctx || !this.channelGains.music || !this.inBattle) return;
+
+    this.stopBattleMusicLayers();
+
+    const rule = audioManifest.music_loop_rule;
+    const loopSec = track.loopSamples / track.sampleRate;
+    const loopStart = rule.loop_start_sec;
+    const loopEnd = loopStart + loopSec;
+    const startTime = this.ctx.currentTime + 0.05;
+
+    const baseSrc = this.ctx.createBufferSource();
+    baseSrc.buffer = baseBuf;
+    baseSrc.loop = true;
+    baseSrc.loopStart = loopStart;
+    baseSrc.loopEnd = loopEnd;
+    const baseGain = this.ctx.createGain();
+    baseGain.gain.setValueAtTime(0.001, startTime);
+    baseGain.gain.linearRampToValueAtTime(track.gain, startTime + 0.3);
+    baseSrc.connect(baseGain);
+    baseGain.connect(this.channelGains.music);
+
+    const pipaSrc = this.ctx.createBufferSource();
+    pipaSrc.buffer = pipaBuf;
+    pipaSrc.loop = true;
+    pipaSrc.loopStart = loopStart;
+    pipaSrc.loopEnd = loopEnd;
+    const pipaGain = this.ctx.createGain();
+    pipaGain.gain.setValueAtTime(0.0001, startTime); // Silent in Beat 1; fades in at Beat 2
+    pipaSrc.connect(pipaGain);
+    pipaGain.connect(this.channelGains.music);
+
+    // ARCHITECTURE §6: Both layers MUST start at the exact same AudioContext timestamp
+    baseSrc.start(startTime, loopStart);
+    pipaSrc.start(startTime, loopStart);
+
+    this.battleBaseSource = baseSrc;
+    this.battleBaseGain = baseGain;
+    this.battlePipaSource = pipaSrc;
+    this.battlePipaGain = pipaGain;
+  }
+
+  /**
+   * AU§3: Beat 2 fades in the synchronized mus_battle_pipa layer.
+   */
+  public enterBattleBeat2Audio(): void {
+    if (!this.ctx || !this.battlePipaGain || !this.inBattle) return;
+    const track = audioManifest.music.find((m) => m.id === 'mus_battle');
+    const targetGain = track?.gain ?? 1.0;
+    const now = this.ctx.currentTime;
+    this.battlePipaGain.gain.cancelScheduledValues(now);
+    this.battlePipaGain.gain.linearRampToValueAtTime(targetGain, now + 0.6);
+  }
+
+  /**
+   * AU§3 & ARCHITECTURE §6: Exit battle, stop battle layers, resume mus_village from saved offset,
+   * and restore seasonal ambience.
+   */
+  public exitBattleAudio(): void {
+    if (!this.inBattle) return;
+    this.inBattle = false;
+    this.stopBattleMusicLayers();
+    if (this.ctx && this.musicActive) {
+      void this.startMusicCycle('mus_village', this.savedVillageOffsetSec);
+      void this.switchAmbience(SEASON_AMB_ID[this.currentSeason]);
+    }
+  }
+
+  private stopBattleMusicLayers(): void {
+    try {
+      this.battleBaseSource?.stop();
+    } catch {
+      // ignore
+    }
+    try {
+      this.battlePipaSource?.stop();
+    } catch {
+      // ignore
+    }
+    this.battleBaseSource = null;
+    this.battleBaseGain = null;
+    this.battlePipaSource = null;
+    this.battlePipaGain = null;
+  }
+
+  /**
+   * AU§6.2 Beat 1 clash SFX sequence: tactic sound -> 0.25s war_clash -> (if counter win) 0.55s war_counter
+   */
+  public playBattleBeat1Sequence(ourTactic: TacticId, counterWon: boolean): void {
+    this.skipSequence();
+    this.playSfxById(TACTIC_SFX_ID[ourTactic]);
+    if (typeof window === 'undefined' || !this.ctx) return;
+    this.sequenceTimers.push(window.setTimeout(() => this.playSfxById('war_clash'), 250));
+    if (counterWon) {
+      this.sequenceTimers.push(window.setTimeout(() => this.playSfxById('war_counter'), 550));
+    }
+  }
+
+  /**
+   * AU§6.2 Beat 2 / Outcome sequence: 0.3s pause -> war_win / war_lose (or war_retreat without war_lose)
+   */
+  public playBattleResultSequence(outcome: 'win' | 'lose' | 'retreat', choice?: 'all_in' | 'gamble'): void {
+    this.skipSequence();
+    if (outcome === 'retreat') {
+      this.playSfxById('war_retreat');
+      return;
+    }
+    if (choice === 'all_in' || choice === 'gamble') {
+      this.playSfxById('war_allin');
+    }
+    if (typeof window === 'undefined' || !this.ctx) return;
+    this.sequenceTimers.push(
+      window.setTimeout(() => this.playSfxById(outcome === 'win' ? 'war_win' : 'war_lose'), 300),
+    );
   }
 
   /**
@@ -221,7 +426,9 @@ export class YuanAudioEngine {
     this.sequenceTimers.push(
       window.setTimeout(() => {
         this.playSfxById(SEASON_CUE_ID[params.newSeason]);
-        void this.switchAmbience(SEASON_AMB_ID[params.newSeason]);
+        if (!this.inBattle) {
+          void this.switchAmbience(SEASON_AMB_ID[params.newSeason]);
+        }
       }, 1400),
     );
   }
@@ -241,7 +448,7 @@ export class YuanAudioEngine {
   public setSeasonContext(season: SeasonIndex): void {
     if (this.currentSeason !== season) {
       this.currentSeason = season;
-      if (this.ctx && this.musicActive) {
+      if (this.ctx && this.musicActive && !this.inBattle) {
         void this.switchAmbience(SEASON_AMB_ID[season]);
       }
     }
@@ -366,7 +573,6 @@ export class YuanAudioEngine {
     const chCfg = audioManifest.channels[channel];
     const sameChannel = this.activeVoices.filter((x) => x.channel === channel);
     if (sameChannel.length >= chCfg.maxPolyphony) {
-      // Evict lowest-priority oldest voice on this channel (AU§2)
       sameChannel.sort((a, b) => (a.priority !== b.priority ? a.priority - b.priority : a.startedAt - b.startedAt));
       const victim = sameChannel[0];
       if (victim) {
@@ -381,7 +587,6 @@ export class YuanAudioEngine {
 
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
-    // AU§5: multi-variant sounds get ±4% pitch randomization
     if (variants > 1) {
       src.playbackRate.value = 0.96 + Math.random() * 0.08;
     }
@@ -411,20 +616,22 @@ export class YuanAudioEngine {
 
   /**
    * Seamless edge-padded music loop + 2-loop then 40–70s silence cycle (AU§3 + ARCHITECTURE §6).
+   * Supports resuming from a saved offset after exiting combat.
    */
-  private async startMusicCycle(trackId: string): Promise<void> {
-    if (!this.ctx) return;
+  private async startMusicCycle(trackId: string, resumeOffsetSec = 0): Promise<void> {
+    if (!this.ctx || this.inBattle) return;
     const track = audioManifest.music.find((m) => m.id === trackId);
     if (!track) return;
 
     const url = `${this.baseUrl}audio/${track.layers[0]}.wav`;
     const buffer = await this.loadBuffer(url);
-    if (!buffer || !this.ctx || !this.channelGains.music) return;
+    if (!buffer || !this.ctx || !this.channelGains.music || this.inBattle) return;
 
     const rule = audioManifest.music_loop_rule;
     const loopSec = track.loopSamples / track.sampleRate;
     const loopStart = rule.loop_start_sec;
     const loopEnd = loopStart + loopSec;
+    const safeOffset = loopSec > 0 ? resumeOffsetSec % loopSec : 0;
 
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
@@ -437,27 +644,30 @@ export class YuanAudioEngine {
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(track.gain, now + 0.8);
 
-    // Stop after 2 full loops using AudioContext clock (ARCHITECTURE §6)
     const playDur = loopSec * rule.loops_before_silence;
     gain.gain.setValueAtTime(track.gain, now + Math.max(0.9, playDur - 1.2));
     gain.gain.linearRampToValueAtTime(0.0001, now + playDur);
 
     src.connect(gain);
     gain.connect(this.channelGains.music);
-    src.start(now, loopStart);
+    src.start(now, loopStart + safeOffset);
     src.stop(now + playDur + 0.05);
 
     this.musicSource = src;
     this.musicGainNode = gain;
+    this.musicTrackStartedAt = now;
+    this.musicTrackLoopSec = loopSec;
 
     src.onended = () => {
       if (this.musicSource !== src) return;
       this.musicSource = null;
       this.musicGainNode = null;
+      this.savedVillageOffsetSec = 0;
+      if (this.inBattle) return;
       const [minRest, maxRest] = rule.silence_sec_range as [number, number];
       const restSec = minRest + Math.random() * (maxRest - minRest);
       this.musicRestTimer = window.setTimeout(() => {
-        if (this.musicActive) void this.startMusicCycle(trackId);
+        if (this.musicActive && !this.inBattle) void this.startMusicCycle(trackId);
       }, restSec * 1000);
     };
   }
@@ -478,7 +688,6 @@ export class YuanAudioEngine {
     const loopEnd = loopStart + loopSec;
     const now = this.ctx.currentTime;
 
-    // Crossfade out old ambience
     if (this.ambSource && this.ambGainNode) {
       const oldSrc = this.ambSource;
       const oldGain = this.ambGainNode;
@@ -546,6 +755,7 @@ export class YuanAudioEngine {
 
   public dispose(): void {
     this.skipSequence();
+    this.stopBattleMusicLayers();
     if (this.musicRestTimer !== null) {
       window.clearTimeout(this.musicRestTimer);
       this.musicRestTimer = null;
@@ -557,6 +767,7 @@ export class YuanAudioEngine {
       // ignore
     }
     this.musicActive = false;
+    this.inBattle = false;
     this.ctx?.close().catch(() => {});
     this.ctx = null;
   }
