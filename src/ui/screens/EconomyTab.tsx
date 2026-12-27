@@ -1,5 +1,6 @@
 import { CONSTANTS, SEASON_SHORT_TH, TEXT_PHASE1, getRegion } from '../../engine/data';
 import { computeWorkforce, totalSoldiers } from '../../engine/engine';
+import { REGION_SPECIALTY_GOOD } from '../../engine/market';
 import { roundLargestRemainder } from '../../engine/math';
 import { formatTemplate } from '../../engine/bandits';
 import type { GameAction, GameState, MiningMode, SeasonReport } from '../../engine/types';
@@ -71,17 +72,29 @@ export function EconomyTab(props: {
   onAction: (action: GameAction) => void;
   onOpenTax: () => void;
   onOpenActions: () => void;
+  onOpenMarket: () => void;
   onPressEndSeason: () => void;
   onInspect: (payload: SourceInspectPayload) => void;
   onSliderTick: () => void;
 }) {
-  const { state, forecast, onAction, onOpenTax, onOpenActions, onPressEndSeason, onInspect, onSliderTick } = props;
+  const {
+    state,
+    forecast,
+    onAction,
+    onOpenTax,
+    onOpenActions,
+    onOpenMarket,
+    onPressEndSeason,
+    onInspect,
+    onSliderTick,
+  } = props;
   const W = computeWorkforce(state.civilians, totalSoldiers(state), state.policy.relief);
   const workerCounts = roundLargestRemainder(
     W,
     state.laborPct.map((p) => p / 100),
   );
   const reg = getRegion(state.player.region);
+  const specialty = REGION_SPECIALTY_GOOD[state.player.region];
 
   // Village head warning (B1) if forecast predicts civ grain shortage this season
   const civShortageNow = Math.max(0, forecast.civNeed - state.stock.civ_grain);
@@ -152,15 +165,43 @@ export function EconomyTab(props: {
         </section>
       )}
 
-      {/* Quick Policy & Action Sheet Buttons */}
+      {/* 1351 Old Dam Repair Card (A-05: central_plains Spring 1351 only) */}
+      {state.dam1351Status === 'available' && state.year === 1351 && state.season === 0 && (
+        <section class="card card-danger">
+          <div class="card-header">
+            <strong style="color: var(--cinnabar)">
+              <span class="zh-icon" style="margin-right: 4px">渠</span>เขื่อนเก่าฮวงโหชำรุด (เฉพาะใบไม้ผลิ 1351)
+            </strong>
+            <span class="card-sub">ใช้ 1 คำสั่ง</span>
+          </div>
+          <div style="font-size: 13px">
+            หากไม่ซ่อม น้ำท่วมใบไม้ร่วงปีนี้จะกดผลผลิตเหลือ ×0.80 · ซ่อมด้วยเงิน 25 + วัสดุ 35 จะช่วยลดผลกระทบเหลือ ×0.92
+          </div>
+          <button
+            type="button"
+            class="btn btn-primary"
+            style="margin-top: 4px"
+            disabled={state.commandsLeft < 1 || state.stock.silver < 25 || state.stock.materials < 35}
+            onClick={() => onAction({ type: 'repair_dam_1351' })}
+          >
+            สั่งซ่อมเขื่อนเก่า (เงิน 25 · วัสดุ 35 · 1 คำสั่ง)
+          </button>
+        </section>
+      )}
+
+      {/* Quick Policy, Actions & Market Buttons */}
       <div class="btn-grid-2">
         <button type="button" class="btn btn-secondary" onClick={onOpenTax}>
           ภาษี {state.policy.grainTax}% · {reliefLabelMap[state.policy.relief]}
         </button>
         <button type="button" class="btn btn-secondary" onClick={onOpenActions}>
-          ซื้อข้าว · ทหาร · คำสั่ง
+          ทหาร · เบิกนา · คำสั่ง
         </button>
       </div>
+      <button type="button" class="btn btn-secondary" onClick={onOpenMarket}>
+        <span class="zh-icon" style="margin-right: 4px">市</span>ตลาดสินค้า 9 ชนิด & คาราวาน
+        {state.market.caravans.length > 0 ? ` (เดินทาง ${state.market.caravans.length})` : ''}
+      </button>
 
       {/* Workforce & 5 Labor Sectors */}
       <section class="card">
@@ -251,24 +292,26 @@ export function EconomyTab(props: {
           </div>
         </div>
 
-        {/* Craft mode (General silver vs Forging weapons — A-47 unlocked in Phase 2) */}
+        {/* Craft mode (General silver / Forging weapons / Regional Specialty — Phase 3) */}
         <div style="border-top: 1px solid var(--border-soft); padding-top: 6px">
           <div class="card-header" style="margin-bottom: 4px">
             <span style="font-size: 13px; font-weight: 700">โหมดหัตถกรรม</span>
             <span class="card-sub">
               {state.craftMode === 'weapons'
                 ? `ตีอาวุธคาดได้ +${Math.round(forecast.weaponsProduced)} (ใช้เหล็ก)`
-                : `งานทั่วไปคาดได้ +${Math.round(forecast.craftSilver)} เงิน`}
+                : state.craftMode === 'specialty'
+                  ? `ผลิตสินค้าถิ่น: ${specialty.th}`
+                  : `งานทั่วไปคาดได้ +${Math.round(forecast.craftSilver)} เงิน`}
             </span>
           </div>
-          <div class="btn-grid-2">
+          <div class="mode-row">
             <button
               type="button"
               class={`mode-btn ${state.craftMode === 'general' ? 'active' : ''}`}
               aria-pressed={state.craftMode === 'general'}
               onClick={() => onAction({ type: 'set_craft_mode', mode: 'general' })}
             >
-              งานทั่วไป (เงิน 0.5)
+              งานทั่วไป
             </button>
             <button
               type="button"
@@ -276,7 +319,23 @@ export function EconomyTab(props: {
               aria-pressed={state.craftMode === 'weapons'}
               onClick={() => onAction({ type: 'set_craft_mode', mode: 'weapons' })}
             >
-              ตีอาวุธ (0.5 · ใช้เหล็ก)
+              ตีอาวุธ
+            </button>
+            <button
+              type="button"
+              class={`mode-btn ${state.craftMode === 'specialty' ? 'active' : ''}`}
+              disabled={(state.buildings.workshop ?? 0) < 1 || specialty.good === null}
+              aria-pressed={state.craftMode === 'specialty'}
+              title={
+                specialty.good === null
+                  ? 'ที่ราบภาคกลางไม่มีสินค้าถิ่น'
+                  : (state.buildings.workshop ?? 0) < 1
+                    ? 'ต้องสร้างโรงช่างระดับ 1'
+                    : specialty.th
+              }
+              onClick={() => onAction({ type: 'set_craft_mode', mode: 'specialty' })}
+            >
+              สินค้าถิ่น
             </button>
           </div>
         </div>

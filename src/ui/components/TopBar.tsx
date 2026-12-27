@@ -133,6 +133,13 @@ export function TopBar(props: {
         </div>
         <div class="top-stage">
           ขั้น {state.stage} {STAGE_LABEL_TH[state.stage] ?? ''}
+          {state.politics.status === 'C'
+            ? ' · กบฏ'
+            : state.politics.courtRank === 'magistrate'
+              ? ' · นายอำเภอ'
+              : state.politics.courtRank === 'pass_captain'
+                ? ' · นายกอง'
+                : ''}
         </div>
         <button
           type="button"
@@ -195,7 +202,7 @@ export function TopBar(props: {
         </button>
       </div>
 
-      {/* Row 3: Civ grain seasons left + civilians + approval + prestige (A-47: loyalty/merit still hidden until Phase 3) */}
+      {/* Row 3: Civ grain seasons left + civilians + approval + loyalty + prestige (A-47 Phase 3) */}
       <div class="top-row3">
         <button type="button" class={civDanger ? 'civ-grain-warn' : ''} onClick={inspectCivGrain}>
           ข้าวชาวบ้าน {civSeasonsNow.toFixed(1)} ฤดู ⓘ
@@ -204,18 +211,20 @@ export function TopBar(props: {
           type="button"
           onClick={() =>
             onInspect({
-              title: `พลเรือน ${state.civilians.toLocaleString()} · นิยม ${Math.round(state.approval)} · บารมี ${Math.round(state.prestige)}`,
-              description: `${TEXT_PHASE1.ui.V_POP} · ${TEXT_PHASE1.ui.V_POPULAR} · บารมีใช้เกลี้ยกล่อมจุดท้องถิ่น ชวนหัวหน้าโจร และขึ้นขั้น 3`,
+              title: `พลเรือน ${state.civilians.toLocaleString()} · นิยม ${Math.round(state.approval)} · ภักดี ${Math.round(state.loyalty)} · บารมี ${Math.round(state.prestige)}`,
+              description: `${TEXT_PHASE1.ui.V_POP} · ${TEXT_PHASE1.ui.V_POPULAR} · สถานะการเมือง ${state.politics.status} · ผลงาน ${Math.round(state.merit)}`,
               items: [
                 ...forecast.approvalBreakdown,
+                { key: 'loyalty', label: `ความภักดี (สถานะ ${state.politics.status})`, value: Math.round(state.loyalty), kind: 'base' },
                 { key: 'prestige', label: 'บารมีปัจจุบัน (เป้าหมายขั้น 3: 20)', value: Math.round(state.prestige), kind: 'base' },
+                { key: 'merit', label: 'ผลงานราชสำนักสะสม', value: Math.round(state.merit), kind: 'base' },
                 { key: 'soldiers', label: `ทหารประจำการ/รวม (วินัย ${Math.round(state.discipline)})`, value: totalSoldiers(state), kind: 'base' },
               ],
               footnote: 'คาดการณ์ความนิยมหลังจบฤดู (ไม่รวมโจรปล้น)',
             })
           }
         >
-          คน {state.civilians.toLocaleString()} · นิยม {Math.round(state.approval)} · บารมี {Math.round(state.prestige)} ⓘ
+          คน {state.civilians.toLocaleString()} · นิยม {Math.round(state.approval)} · ภักดี {Math.round(state.loyalty)} · บารมี {Math.round(state.prestige)} ⓘ
         </button>
       </div>
     </header>

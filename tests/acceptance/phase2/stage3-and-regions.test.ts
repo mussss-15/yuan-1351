@@ -277,7 +277,7 @@ describe('Phase 2 Progression, Regional Terrain Win-Rates (A-52), and Save v2', 
   it('migrates v1 save cleanly to v2 and preserves byte-identical determinism across battles', () => {
     const base = createInitialState(777);
     const v2Save = createSaveFile(base);
-    expect(v2Save.version).toBe(2);
+    expect(v2Save.version).toBeGreaterThanOrEqual(2);
 
     // Simulate a Phase 1 v1 save (strip v2-only fields and recompute checksum)
     const v1State = JSON.parse(JSON.stringify(base)) as Record<string, any>;
@@ -300,7 +300,7 @@ describe('Phase 2 Progression, Regional Terrain Win-Rates (A-52), and Save v2', 
     const migrated = parseAndValidateSave(JSON.stringify(fakeV1));
     expect(migrated.ok).toBe(true);
     if (!migrated.ok) return;
-    expect(migrated.save.version).toBe(2);
+    expect(migrated.save.version).toBeGreaterThanOrEqual(2);
     expect(migrated.save.state.localMap.ownedNodes).toEqual([1]);
     expect(migrated.save.state.buildings.watchtower).toBe(0);
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { applyAction, createInitialState, endSeason, forecast, getPreEndWarnings } from '../engine/engine';
-import type { GameAction, GameState, SeasonReport } from '../engine/types';
+import type { GameAction, GameState, PlayerProfile, SeasonReport } from '../engine/types';
 import {
   exportSaveToFile,
   importSaveFromFile,
@@ -18,11 +18,15 @@ import { BottomNav, type TabId } from './components/BottomNav';
 import { SourceSheet } from './components/SourceSheet';
 import { SetTaxSheet } from './components/SetTaxSheet';
 import { SetActionSheet } from './components/SetActionSheet';
+import { MarketSheet } from './components/MarketSheet';
+import { EventModal } from './components/EventModal';
+import { TitleScreen } from './screens/TitleScreen';
+import { CreateCharacterScreen } from './screens/CreateCharacterScreen';
 import { EconomyTab } from './screens/EconomyTab';
 import { DevelopTab } from './screens/DevelopTab';
 import { LocalMapTab } from './screens/LocalMapTab';
+import { PoliticsTab } from './screens/PoliticsTab';
 import { BattleScreen } from './screens/BattleScreen';
-import { LockedTab } from './screens/LockedTab';
 import { ChronicleTab } from './screens/ChronicleTab';
 import {
   ChiefCaptureModal,
@@ -34,6 +38,8 @@ import {
   WarnScreen,
 } from './screens/FlowScreens';
 
+type ScreenMode = 'title' | 'create' | 'game';
+
 type FlowModal =
   | null
   | { kind: 'warn' }
@@ -41,9 +47,10 @@ type FlowModal =
   | { kind: 'raid'; report: SeasonReport };
 
 export function App() {
+  const [screen, setScreen] = useState<ScreenMode>('title');
   const [state, setState] = useState<GameState>(() => createInitialState(1351));
   const [activeTab, setActiveTab] = useState<TabId>('economy');
-  const [openSheet, setOpenSheet] = useState<null | 'tax' | 'actions'>(null);
+  const [openSheet, setOpenSheet] = useState<null | 'tax' | 'actions' | 'market'>(null);
   const [inspectPayload, setInspectPayload] = useState<SourceInspectPayload | null>(null);
   const [flow, setFlow] = useState<FlowModal>(null);
   const [slots, setSlots] = useState<SaveSlotMeta[]>([]);
@@ -64,7 +71,11 @@ export function App() {
     audioRef.current = audio;
 
     const unlock = () => {
-      audio.unlockAndStart(state.season);
+      if (screen === 'title' || screen === 'create') {
+        audio.unlockAndStartTitle();
+      } else {
+        audio.unlockAndStart(state.season);
+      }
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
     const unsubVis = onVisibilityChange((visible) => audio.handleVisibility(visible));
@@ -81,12 +92,57 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Duck music when an EventModal is visible (AU§6 event_card)
+  const eventModalVisible =
+    screen === 'game' &&
+    !flow &&
+    !state.pendingRaidChoice &&
+    !state.pendingBattle &&
+    !state.pendingChiefChoice &&
+    Boolean(state.pendingEvent);
+
+  useEffect(() => {
+    if (eventModalVisible) {
+      audioRef.current?.enterEventCardAudio();
+    } else {
+      audioRef.current?.exitEventCardAudio();
+    }
+  }, [eventModalVisible]);
+
   const fc = useMemo(() => forecast(state), [state]);
   const warnings = useMemo(() => getPreEndWarnings(state), [state]);
   const regionIsHorse =
     state.player.region === 'north' ||
     state.player.region === 'northwest' ||
     state.player.region === 'central_plains';
+
+  const enterGameWithState = (nextState: GameState) => {
+    setState(nextState);
+    setFlow(null);
+    setOpenSheet(null);
+    setActiveTab('economy');
+    setScreen('game');
+    audioRef.current?.exitBattleAudio();
+    audioRef.current?.setGameMusicContext({
+      season: nextState.season,
+      stage: nextState.stage,
+      hasFamine: false,
+    });
+  };
+
+  const handleStartCustomGame = (profile: PlayerProfile, seed: number) => {
+    audioRef.current?.playUiEvent('ui_confirm');
+    const fresh = createInitialState(seed, { player: profile });
+    enterGameWithState(fresh);
+    showToast(`เริ่มศักราช ค.ศ. 1351 · ${profile.nameTh}`);
+  };
+
+  const handleQuickStart = () => {
+    audioRef.current?.playUiEvent('ui_confirm');
+    const fresh = createInitialState(1351);
+    enterGameWithState(fresh);
+    showToast('เริ่มเกมเร็ว · หลินจื้อหย่วน (เจียงหนาน)');
+  };
 
   const handleAction = (action: GameAction) => {
     const res = applyAction(state, action);
@@ -97,19 +153,15 @@ export function App() {
     }
     setState(res.state);
 
-    // Handle battle music exit when dismissing battle result (AU§3)
     if (action.type === 'battle_dismiss') {
       audioRef.current?.exitBattleAudio();
     }
-
-    // Play Beat 2 choice-specific war_allin before outcome if applicable
     if (action.type === 'battle_beat2' && (action.choice === 'all_in' || action.choice === 'gamble')) {
       audioRef.current?.playSfxById('war_allin');
     }
 
     audioRef.current?.handleGameEvents(res.events);
 
-    // Show feedback toast for bandit chief choice or node persuasion
     for (const ev of res.events) {
       if (ev.type === 'chief_resolved') {
         const p = ev.payload as { choice?: string; recruited?: boolean } | undefined;
@@ -123,6 +175,27 @@ export function App() {
       } else if (ev.type === 'stage_promoted') {
         const p = ev.payload as { stage?: number } | undefined;
         showToast(`ยกฐานะขึ้นเป็นขั้น ${p?.stage ?? 3}!`);
+        audioRef.current?.setGameMusicContext({
+          season: res.state.season,
+          stage: res.state.stage,
+          hasFamine: false,
+        });
+      } else if (ev.type === 'rank_promoted') {
+        const p = ev.payload as { rankId?: string } | undefined;
+        showToast(
+          p?.rankId === 'magistrate'
+            ? 'ได้รับแต่งตั้งเป็นนายอำเภอ! ครองเมืองอำเภอจุด 10 แล้ว'
+            : 'ได้รับแต่งตั้งเป็นนายกองรักษาด่าน! ซื้ออาวุธถูก −20%',
+        );
+      } else if (ev.type === 'rebellion_declared') {
+        showToast('ประกาศกบฏอิสระแล้ว! เข้าสู่สถานะ C (งดส่งโควตา)');
+      } else if (ev.type === 'caravan_sent') {
+        showToast('ส่งคาราวานออกเดินทางแล้ว');
+      } else if (ev.type === 'market_traded') {
+        const p = ev.payload as { banknotesExchanged?: number; silverGain?: number } | undefined;
+        if (p?.banknotesExchanged) {
+          showToast(`แลกธนบัตร ${p.banknotesExchanged} ใบ ได้เงิน +${Math.round(p.silverGain ?? 0)} ตำลึง`);
+        }
       } else if (ev.type === 'raid_defended' && action.type === 'resolve_raid_option') {
         showToast('ใช้ทางเลือกจากหอลาดตระเวน หลีกเลี่ยงศึกโจรได้');
       }
@@ -134,10 +207,21 @@ export function App() {
       action.type === 'set_mining_mode' ||
       action.type === 'set_craft_mode' ||
       action.type === 'set_relief' ||
-      action.type === 'set_tax'
+      action.type === 'set_tax' ||
+      action.type === 'set_quota' ||
+      action.type === 'set_decree' ||
+      action.type === 'toggle_equip_title'
     ) {
       audioRef.current?.playUiEvent('ui_tap');
-    } else if (action.type !== 'set_labor' && action.type !== 'battle_beat1' && action.type !== 'battle_beat2') {
+    } else if (
+      action.type !== 'set_labor' &&
+      action.type !== 'battle_beat1' &&
+      action.type !== 'battle_beat2' &&
+      action.type !== 'trade_market' &&
+      action.type !== 'send_caravan' &&
+      action.type !== 'declare_rebellion' &&
+      action.type !== 'petition_rank'
+    ) {
       audioRef.current?.playUiEvent('ui_confirm');
     }
   };
@@ -150,6 +234,7 @@ export function App() {
 
     audioRef.current?.playEndSeasonSequence({
       newSeason: res.state.season,
+      stage: res.state.stage,
       hasFamine: res.report.starveDeaths > 0,
       hasHarvest: res.report.harvestTotal > 0,
       hasBuildDone: res.report.completedBuildings.length > 0,
@@ -176,7 +261,6 @@ export function App() {
       audioRef.current?.playRaidSequence(rep.raid!.defended);
     } else {
       setFlow(null);
-      // If a Stage 3 raid battle started at end of season, trigger battle music now
       if (state.pendingBattle) {
         audioRef.current?.enterBattleAudio();
       }
@@ -203,12 +287,7 @@ export function App() {
   };
 
   const handleLoadSlot = (slot: SaveSlotMeta) => {
-    audioRef.current?.exitBattleAudio();
-    setState(slot.save.state);
-    setFlow(null);
-    setOpenSheet(null);
-    setActiveTab('economy');
-    audioRef.current?.setSeasonContext(slot.save.state.season);
+    enterGameWithState(slot.save.state);
     audioRef.current?.playUiEvent('ui_confirm');
     showToast(`โหลดเซฟเรียบร้อย (ค.ศ. ${slot.year})`);
   };
@@ -220,11 +299,7 @@ export function App() {
       showToast(`นำเข้าไม่ได้: ${res.error}`);
       return;
     }
-    audioRef.current?.exitBattleAudio();
-    setState(res.state);
-    setFlow(null);
-    setActiveTab('economy');
-    audioRef.current?.setSeasonContext(res.state.season);
+    enterGameWithState(res.state);
     audioRef.current?.playUiEvent('ui_confirm');
     showToast(
       res.dataHashMismatch
@@ -235,16 +310,41 @@ export function App() {
 
   const handleRestart = () => {
     audioRef.current?.exitBattleAudio();
-    const freshSeed = 1351 + Math.floor(Math.random() * 10000);
-    const fresh = createInitialState(freshSeed);
-    setState(fresh);
+    audioRef.current?.setTitleMusic();
     setFlow(null);
     setOpenSheet(null);
-    setActiveTab('economy');
-    audioRef.current?.setSeasonContext(fresh.season);
+    setScreen('title');
     audioRef.current?.playUiEvent('ui_confirm');
-    showToast('เริ่มเกมใหม่ ใบไม้ผลิ ค.ศ. 1351');
   };
+
+  if (screen === 'title') {
+    return (
+      <div class="app-shell">
+        <TitleScreen
+          latestSlot={slots[0] ?? null}
+          onNewGame={() => {
+            audioRef.current?.playUiEvent('ui_confirm');
+            setScreen('create');
+          }}
+          onContinue={handleLoadSlot}
+          onQuickStart={handleQuickStart}
+        />
+      </div>
+    );
+  }
+
+  if (screen === 'create') {
+    return (
+      <div class="app-shell">
+        <CreateCharacterScreen
+          onBackToTitle={() => setScreen('title')}
+          onStartGame={handleStartCustomGame}
+          onDiceSound={() => audioRef.current?.playSfxById('ui_dice_name')}
+          onTapSound={() => audioRef.current?.playUiEvent('ui_tap')}
+        />
+      </div>
+    );
+  }
 
   return (
     <div class="app-shell">
@@ -270,6 +370,10 @@ export function App() {
             audioRef.current?.playUiEvent('ui_tap');
             setOpenSheet('actions');
           }}
+          onOpenMarket={() => {
+            audioRef.current?.playUiEvent('ui_tap');
+            setOpenSheet('market');
+          }}
           onPressEndSeason={handlePressEndSeason}
           onInspect={(p) => {
             audioRef.current?.playUiEvent('ui_tap');
@@ -283,7 +387,7 @@ export function App() {
 
       {activeTab === 'map' && <LocalMapTab state={state} onAction={handleAction} />}
 
-      {activeTab === 'politics' && <LockedTab kind="politics" />}
+      {activeTab === 'politics' && <PoliticsTab state={state} onAction={handleAction} />}
 
       {activeTab === 'chronicle' && (
         <ChronicleTab
@@ -331,7 +435,18 @@ export function App() {
         />
       )}
 
-      {/* Flow screens: Warn -> Summary -> Raid -> Watchtower Raid Choice -> Battle -> Chief Capture -> Defeat / End12 */}
+      {openSheet === 'market' && (
+        <MarketSheet
+          state={state}
+          onAction={handleAction}
+          onClose={() => {
+            audioRef.current?.playUiEvent('ui_back');
+            setOpenSheet(null);
+          }}
+        />
+      )}
+
+      {/* Flow screens: Warn -> Summary -> Raid -> Watchtower Raid Choice -> Battle -> Chief Capture -> Event -> Defeat / End12 */}
       {flow?.kind === 'warn' && (
         <WarnScreen
           warnings={warnings}
@@ -409,8 +524,13 @@ export function App() {
         />
       )}
 
+      {/* Phase 3 Choice Event Modal (BP§21) */}
+      {eventModalVisible && state.pendingEvent && (
+        <EventModal event={state.pendingEvent} onAction={handleAction} />
+      )}
+
       {/* Outcome screens */}
-      {!flow && !state.pendingBattle && !state.pendingChiefChoice && state.outcome?.kind === 'defeat' && (
+      {!flow && !state.pendingBattle && !state.pendingChiefChoice && !state.pendingEvent && state.outcome?.kind === 'defeat' && (
         <DefeatScreen
           state={state}
           hasPreviousSave={slots.length > 0}
@@ -422,7 +542,7 @@ export function App() {
         />
       )}
 
-      {!flow && !state.pendingBattle && !state.pendingChiefChoice && state.outcome?.kind === 'end12' && (
+      {!flow && !state.pendingBattle && !state.pendingChiefChoice && !state.pendingEvent && state.outcome?.kind === 'end12' && (
         <End12Screen
           state={state}
           onContinuePlaying={() => handleAction({ type: 'dismiss_end12' })}

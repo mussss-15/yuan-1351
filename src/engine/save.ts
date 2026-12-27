@@ -2,7 +2,7 @@ import { DATA_HASH, fnv1aHex } from './data';
 import { generateBanditChief } from './localMap';
 import type { GameState, RegionId, SaveFile } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export type MigrationFn = (state: Record<string, unknown>) => Record<string, unknown>;
 
@@ -61,6 +61,60 @@ export const migrations: Record<number, MigrationFn> = {
     s.pendingRaidChoice = null;
     s.pendingChiefChoice = null;
     s.rngState = c6.nextRng;
+    return s;
+  },
+  // v2 (Phase 2) -> v3 (Phase 3: full market, caravans, politics A/B/C, titles, events, 1351 dam)
+  2: (oldState) => {
+    const s = JSON.parse(JSON.stringify(oldState)) as Record<string, any>;
+    s.stock = {
+      banknotes: 0,
+      silk: 0,
+      salt: 0,
+      tea: 0,
+      dried_fish: 0,
+      ...(s.stock ?? {}),
+    };
+    s.pendingEvent = null;
+    s.dam1351Status =
+      s.player?.region === 'central_plains' && s.year === 1351 && s.season === 0 ? 'available' : 'none';
+    s.politics = {
+      status: 'A',
+      courtRank: null,
+      activeDecree: null,
+      titlesEarned: [],
+      equippedTitles: [],
+      missedQuotaStreak: s.history?.defaultsInRow ?? 0,
+      blacklisted: false,
+      punitiveEta: 0,
+      punitiveCooldown: 0,
+      taxWaivedThisYear: false,
+      disasterSurvivedStreak: 0,
+      highTaxYearsStreak: 0,
+      overArmySeasonsStreak: 0,
+      warCaravansCompleted: 0,
+      ruthlessActsCount: 0,
+      credibility: 50,
+    };
+    s.market = {
+      seasonPriceRand: 1.0,
+      prevGrainBuyPrice: 0.55,
+      regionalSurge: 0,
+      caravans: [],
+      nextCaravanId: 1,
+      caravanHaltSeasons: 0,
+      portHaltSeasons: 0,
+      lastCaravanSummary: null,
+    };
+    s.events = {
+      cooldowns: {},
+      lastQuoteIdx: {},
+      canalLaborCutSeasons: 0,
+      refugeeRaidBoostSeasons: 0,
+      epidemicBoostSeasons: 0,
+      blizzardWinterOverride: false,
+      locustHarvestOverride: false,
+      lastDisasterBanner: null,
+    };
     return s;
   },
 };

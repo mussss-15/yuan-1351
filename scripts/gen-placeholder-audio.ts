@@ -203,6 +203,49 @@ function synthSfx(id: string, variantIdx: number, durationSec: number, sr: numbe
       const step = (t * 4.0) % 1;
       const env = Math.exp(-step * 26);
       v = (Math.sin(2 * Math.PI * 195 * pitchShift * t) * 0.5 + rand() * 0.35) * env * 0.5;
+    } else if (id === 'ui_dice_name') {
+      // Bamboo divination sticks rattle (สุ่มชื่อ)
+      const clack = Math.pow(Math.abs(Math.sin(2 * Math.PI * 18 * t)), 6);
+      const env = Math.exp(-t * 9);
+      v = (Math.sin(2 * Math.PI * 960 * pitchShift * t) * 0.55 + rand() * 0.35) * clack * env * 0.35;
+    } else if (id === 'eco_trade') {
+      // Wooden abacus beads + silver weight clink
+      const env = Math.exp(-t * 14);
+      v = (Math.sin(2 * Math.PI * 840 * pitchShift * t) * 0.5 + Math.sin(2 * Math.PI * 1420 * t) * 0.35 + rand() * 0.15) * env * 0.34;
+    } else if (id === 'eco_caravan') {
+      // Caravan mule bell + cart wheel creak
+      const bell = Math.sin(2 * Math.PI * 1050 * pitchShift * t) * Math.exp(-t * 5.5);
+      const step = Math.sin(2 * Math.PI * 260 * t) * Math.exp(-((t * 3) % 1) * 18);
+      v = (bell * 0.55 + step * 0.35) * 0.42;
+    } else if (id === 'pol_event' || id === 'pol_envoy') {
+      // Crisp wooden gavel / messenger bamboo clapper + resonant tone
+      const env = Math.exp(-t * 7.5);
+      const f = (id === 'pol_event' ? 523.25 : 440) * pitchShift;
+      v = (Math.sin(2 * Math.PI * f * t) * 0.65 + Math.sin(2 * Math.PI * f * 1.5 * t) * 0.25 + rand() * 0.12 * Math.exp(-t * 45)) * env * 0.45;
+    } else if (id === 'pol_edict' || id === 'pol_pact') {
+      // Imperial jade seal stamp + ceremonial chime
+      const stamp = Math.sin(2 * Math.PI * 175 * t) * Math.exp(-t * 16);
+      const chime = Math.sin(2 * Math.PI * (id === 'pol_edict' ? 587.33 : 659.25) * t) * Math.exp(-t * 3.8);
+      v = (stamp * 0.5 + chime * 0.55) * 0.48;
+    } else if (id === 'pol_betray' || id === 'pol_rebel') {
+      // Dramatic low gong + torn banner / rebel drum swell
+      const gongF = id === 'pol_rebel' ? 130.8 : 146.8;
+      const env = Math.exp(-t * 1.8);
+      const shimmer = Math.sin(2 * Math.PI * gongF * 2.71 * t) * 0.35;
+      v = (Math.sin(2 * Math.PI * gongF * t) * 0.65 + shimmer + rand() * 0.25 * Math.exp(-t * 12)) * env * 0.6;
+    } else if (id === 'pol_rankup') {
+      // Ascending ceremonial pentatonic fanfare (A -> C -> D -> E)
+      const notes = [440, 523.25, 587.33, 659.25];
+      const idx = Math.min(3, Math.floor(p * 4));
+      const lt = t - (idx * durationSec) / 4;
+      const f = notes[idx]!;
+      const env = Math.min(1, lt / 0.02) * Math.exp(-lt * 3.5);
+      v = (Math.sin(2 * Math.PI * f * t) * 0.7 + Math.sin(2 * Math.PI * f * 2 * t) * 0.22) * env * 0.5;
+    } else if (id === 'pol_chronicle') {
+      // Brush stroke on paper + soft chime
+      const brush = rand() * Math.sin(Math.PI * p) * 0.28;
+      const note = Math.sin(2 * Math.PI * 523.25 * pitchShift * t) * Math.exp(-t * 6) * 0.25;
+      v = brush + note;
     }
 
     // Gentle 3ms fade-out at end to avoid DC click (zero silence at start!)
@@ -249,6 +292,10 @@ function synthAmbience(id: string, sr: number, loopSamples: number, padSamples: 
       // Quiet night air + gentle cricket pulse
       const chirp = Math.pow(Math.max(0, Math.sin((2 * Math.PI * 6 * t) / LSec)), 16);
       extra = Math.sin(2 * Math.PI * 2600 * t) * chirp * 0.015;
+    } else if (id === 'amb_market') {
+      // Bustling Yuan town market murmur + periodic wooden cart / chatter swell
+      const chatter = 0.5 + 0.5 * Math.sin((2 * Math.PI * 5 * t) / LSec);
+      extra = lp * chatter * 0.14 + Math.sin(2 * Math.PI * 420 * t) * chatter * 0.015;
     }
     core[i] = Math.max(-0.5, Math.min(0.5, lp * 0.12 * (0.6 + 0.4 * windMod) + extra));
   }
@@ -290,6 +337,42 @@ function synthVillageMusic(sr: number, loopSamples: number, padSamples: number):
     }
     left[i] = Math.max(-0.7, Math.min(0.7, l));
     right[i] = Math.max(-0.7, Math.min(0.7, r));
+  }
+  return [padLoop(left, padSamples), padLoop(right, padSamples)];
+}
+
+function synthThemedMusic(
+  kind: 'mus_title' | 'mus_town' | 'mus_hunger',
+  sr: number,
+  loopSamples: number,
+  padSamples: number,
+): [Float32Array, Float32Array] {
+  const left = new Float32Array(loopSamples);
+  const right = new Float32Array(loopSamples);
+  const LSec = loopSamples / sr;
+  const motif =
+    kind === 'mus_title'
+      ? [220.0, 261.63, 293.66, 329.63, 293.66, 220.0, 196.0, 220.0]
+      : kind === 'mus_town'
+        ? [293.66, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66, 261.63]
+        : [220.0, 196.0, 174.61, 164.81, 174.61, 164.81, 146.83, 164.81];
+  const stepSec = LSec / motif.length;
+
+  for (let i = 0; i < loopSamples; i++) {
+    const t = i / sr;
+    const idx = Math.floor(t / stepSec) % motif.length;
+    const dt = t - idx * stepSec;
+    const f = motif[idx]!;
+    const env = Math.min(1, dt / 0.06) * Math.exp(-dt * (kind === 'mus_town' ? 1.8 : 1.1));
+    const voice =
+      (Math.sin(2 * Math.PI * f * t) * 0.65 +
+        Math.sin(2 * Math.PI * f * 2 * t) * (kind === 'mus_hunger' ? 0.1 : 0.22)) *
+      env *
+      (kind === 'mus_hunger' ? 0.15 : 0.18);
+    const droneF = kind === 'mus_hunger' ? 82.41 : 110.0;
+    const drone = Math.sin(2 * Math.PI * droneF * t) * 0.035;
+    left[i] = Math.max(-0.7, Math.min(0.7, voice * 0.9 + drone));
+    right[i] = Math.max(-0.7, Math.min(0.7, voice * 1.0 + drone));
   }
   return [padLoop(left, padSamples), padLoop(right, padSamples)];
 }
@@ -344,9 +427,9 @@ function synthBattleMusicLayers(
 
 let generated = 0;
 const PAD_SEC = audioManifest.music_loop_rule.loop_pad_sec;
-const TARGET_MAX_PHASE = 2;
+const TARGET_MAX_PHASE = 3;
 
-// Phase 1 + Phase 2 SFX
+// Phase 1–3 SFX
 for (const sfx of audioManifest.sfx) {
   if (sfx.phase > TARGET_MAX_PHASE) continue;
   for (let v = 1; v <= sfx.variants; v++) {
@@ -357,7 +440,7 @@ for (const sfx of audioManifest.sfx) {
   }
 }
 
-// Phase 1 + Phase 2 Ambience
+// Phase 1–3 Ambience
 for (const amb of audioManifest.ambience) {
   if (amb.phase > TARGET_MAX_PHASE) continue;
   const padSamples = Math.round(amb.sampleRate * PAD_SEC);
@@ -366,7 +449,7 @@ for (const amb of audioManifest.ambience) {
   generated++;
 }
 
-// Phase 1 + Phase 2 Music (mus_village + 2-layer mus_battle)
+// Phase 1–3 Music (mus_village, 2-layer mus_battle, mus_title, mus_town, mus_hunger)
 for (const mus of audioManifest.music) {
   if (mus.phase > TARGET_MAX_PHASE) continue;
   const padSamples = Math.round(mus.sampleRate * PAD_SEC);
@@ -379,7 +462,11 @@ for (const mus of audioManifest.music) {
     writeWav(path.join(OUT_DIR, `${mus.layers[0]}.wav`), mus.sampleRate, base);
     writeWav(path.join(OUT_DIR, `${mus.layers[1]}.wav`), mus.sampleRate, pipa);
     generated += 2;
+  } else if (mus.id === 'mus_title' || mus.id === 'mus_town' || mus.id === 'mus_hunger') {
+    const [l, r] = synthThemedMusic(mus.id, mus.sampleRate, mus.loopSamples, padSamples);
+    writeWav(path.join(OUT_DIR, `${mus.layers[0]}.wav`), mus.sampleRate, [l, r]);
+    generated++;
   }
 }
 
-console.log(`Generated ${generated} Phase 1–2 placeholder WAV files in public/audio/`);
+console.log(`Generated ${generated} Phase 1–3 placeholder WAV files in public/audio/`);

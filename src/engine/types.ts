@@ -33,7 +33,31 @@ export type UnitId =
   | 'lancer_horse_archer'
   | 'mercenaries';
 
-export type ResourceId = 'civ_grain' | 'royal_grain' | 'silver' | 'materials' | 'iron' | 'weapons' | 'horses';
+export type MarketGoodId =
+  | 'royal_grain'
+  | 'materials'
+  | 'iron'
+  | 'weapons'
+  | 'silk'
+  | 'salt'
+  | 'tea'
+  | 'dried_fish'
+  | 'horses';
+
+export type ResourceId =
+  | 'civ_grain'
+  | 'royal_grain'
+  | 'silver'
+  | 'banknotes'
+  | 'materials'
+  | 'iron'
+  | 'weapons'
+  | 'horses'
+  | 'silk'
+  | 'salt'
+  | 'tea'
+  | 'dried_fish';
+
 export type CropType = 'staple' | 'hardy' | 'cash_crop';
 export type WeatherKind = 'good' | 'normal' | 'bad' | 'disaster';
 export type OmenKind = 'good' | 'unclear' | 'bad';
@@ -42,7 +66,52 @@ export type QuotaChoice = 'over' | 'full' | 'half' | 'none';
 export type GrainTaxRate = 0 | 10 | 20 | 30 | 45;
 export type TradeTaxRate = 5 | 10 | 20 | 35;
 export type MiningMode = [number, number]; // [materials%, iron%]
-export type CraftMode = 'general' | 'weapons';
+export type CraftMode = 'general' | 'weapons' | 'specialty';
+
+export type PoliticalStatus = 'A' | 'B' | 'C';
+export type CourtRankId = 'pass_captain' | 'magistrate' | 'governor' | 'grand_pacifier' | 'chancellor';
+export type DecreeId = 'open_gates' | 'martial_law' | 'abolish_caste' | 'mobilize' | 'promote_merchants';
+export type TitleId =
+  | 'granary_savior'
+  | 'bloodsucker_official'
+  | 'black_market_boss'
+  | 'bandit_slayer'
+  | 'ruthless_warlord'
+  | 'pillar_of_yuan'
+  | 'hidden_fang_wolf'
+  | 'frontier_rebel';
+
+export type TownsfolkRole = 'village_head' | 'merchant_woman' | 'caravan_trader' | 'inspector' | 'clerk' | 'monk';
+
+export interface ActiveEventChoice {
+  id: string;
+  label: string;
+  detail: string;
+  disabled?: boolean;
+}
+
+export interface ActiveEventModal {
+  id: string;
+  title: string;
+  narrative: string;
+  speakerRole: TownsfolkRole;
+  speakerName: string;
+  speakerQuote: string;
+  quoteKey: string;
+  quoteIdx: number;
+  choices: ActiveEventChoice[];
+}
+
+export interface CaravanMission {
+  id: number;
+  good: MarketGoodId;
+  amount: number;
+  valueSent: number;
+  destRegion: RegionId;
+  seasonsLeft: number;
+  isWater: boolean;
+  escortSoldiers: number;
+}
 
 export type TacticId = 'spear_wall' | 'cavalry_charge' | 'volley';
 export type Beat2Choice = 'advance' | 'all_in' | 'gamble' | 'retreat';
@@ -64,6 +133,8 @@ export interface PlayerProfile {
   occupation: 'fallen_scholar' | 'ex_officer' | 'poor_merchant' | 'hunter';
   region: RegionId;
   homeCity: number;
+  portraitIdx?: 0 | 1;
+  sublineTh?: string;
 }
 
 export interface CropYear {
@@ -190,7 +261,7 @@ export interface BattleResultSummary {
 }
 
 export interface ActiveBattleState {
-  context: 'attack_node' | 'bandit_sweep' | 'stage3_raid';
+  context: 'attack_node' | 'bandit_sweep' | 'stage3_raid' | 'punitive_force';
   targetNodeId?: number;
   locationTh: string;
   terrain: TerrainId;
@@ -344,6 +415,46 @@ export interface GameState {
   pendingBattle: ActiveBattleState | null;
   pendingRaidChoice: PendingRaidPreBattle | null;
   pendingChiefChoice: PendingChiefCapture | null;
+  pendingEvent: ActiveEventModal | null;
+  dam1351Status: 'none' | 'available' | 'repaired' | 'missed';
+  politics: {
+    status: PoliticalStatus;
+    courtRank: CourtRankId | null;
+    activeDecree: DecreeId | null;
+    titlesEarned: TitleId[];
+    equippedTitles: TitleId[];
+    missedQuotaStreak: number;
+    blacklisted: boolean;
+    punitiveEta: number; // seasons until Yuan punitive force arrives (0 = none)
+    punitiveCooldown: number;
+    taxWaivedThisYear: boolean;
+    disasterSurvivedStreak: number;
+    highTaxYearsStreak: number;
+    overArmySeasonsStreak: number;
+    warCaravansCompleted: number;
+    ruthlessActsCount: number;
+    credibility: number;
+  };
+  market: {
+    seasonPriceRand: number;
+    prevGrainBuyPrice: number;
+    regionalSurge: number;
+    caravans: CaravanMission[];
+    nextCaravanId: number;
+    caravanHaltSeasons: number;
+    portHaltSeasons: number;
+    lastCaravanSummary: string | null;
+  };
+  events: {
+    cooldowns: Record<string, number>;
+    lastQuoteIdx: Record<string, number>;
+    canalLaborCutSeasons: number;
+    refugeeRaidBoostSeasons: number;
+    epidemicBoostSeasons: number;
+    blizzardWinterOverride: boolean;
+    locustHarvestOverride: boolean;
+    lastDisasterBanner: string | null;
+  };
   approval: number;
   loyalty: number;
   prestige: number;
@@ -370,7 +481,18 @@ export type GameAction =
   | { type: 'set_crop'; crop: CropType }
   | { type: 'set_relief'; policy: ReliefPolicy }
   | { type: 'set_tax'; grainTax?: GrainTaxRate; tradeTax?: TradeTaxRate }
+  | { type: 'set_quota'; choice: QuotaChoice }
   | { type: 'buy_grain'; amount: number }
+  | { type: 'trade_market'; good: MarketGoodId; side: 'buy' | 'sell'; amount: number }
+  | { type: 'send_caravan'; good: MarketGoodId; amount: number; destRegion: RegionId; escort: number }
+  | { type: 'exchange_banknotes' }
+  | { type: 'repair_dam_1351' }
+  | { type: 'petition_rank'; rankId: CourtRankId }
+  | { type: 'declare_rebellion' }
+  | { type: 'set_decree'; decree: DecreeId | null }
+  | { type: 'waive_tax_emergency' }
+  | { type: 'toggle_equip_title'; titleId: TitleId }
+  | { type: 'resolve_event_choice'; choiceId: string }
   | { type: 'start_build'; buildingId: BuildingId }
   | { type: 'demolish_building'; buildingId: BuildingId }
   | { type: 'clear_land' }
@@ -395,6 +517,9 @@ export type GameEventType =
   | 'action_applied'
   | 'action_denied'
   | 'grain_bought'
+  | 'market_traded'
+  | 'caravan_sent'
+  | 'caravan_returned'
   | 'build_started'
   | 'build_demolished'
   | 'build_completed'
@@ -409,6 +534,11 @@ export type GameEventType =
   | 'battle_retreated'
   | 'chief_resolved'
   | 'stage_promoted'
+  | 'rank_promoted'
+  | 'rebellion_declared'
+  | 'decree_changed'
+  | 'event_triggered'
+  | 'title_earned'
   | 'goodwill_given'
   | 'emergency_levy_taken'
   | 'season_ended'
@@ -436,6 +566,7 @@ export interface CreateStateOptions {
   grainTax?: GrainTaxRate;
   tradeTax?: TradeTaxRate;
   region?: RegionId;
+  player?: Partial<PlayerProfile>;
 }
 
 export interface WarningItem {

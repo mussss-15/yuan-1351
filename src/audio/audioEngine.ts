@@ -146,6 +146,47 @@ export class YuanAudioEngine {
     }
   }
 
+  public unlockAndStartTitle(): void {
+    if (typeof window === 'undefined') return;
+    if (!this.ctx) {
+      this.unlockAndStart(this.currentSeason);
+    }
+    this.setTitleMusic();
+  }
+
+  public setTitleMusic(): void {
+    if (!this.ctx) return;
+    this.inBattle = false;
+    this.stopBattleMusicLayers();
+    this.musicActive = true;
+    void this.startMusicCycle('mus_title');
+  }
+
+  public setGameMusicContext(params: { season: SeasonIndex; stage: number; hasFamine: boolean }): void {
+    this.currentSeason = params.season;
+    if (!this.ctx || !this.musicActive || this.inBattle) return;
+    const trackId = params.hasFamine ? 'mus_hunger' : params.stage >= 3 ? 'mus_town' : 'mus_village';
+    void this.startMusicCycle(trackId);
+    void this.switchAmbience(params.stage >= 3 ? 'amb_market' : SEASON_AMB_ID[params.season]);
+  }
+
+  public enterEventCardAudio(): void {
+    this.playSfxById('pol_event');
+    if (!this.ctx || !this.duckMusicGain) return;
+    const duckCfg = audioManifest.ducking.event_card;
+    const now = this.ctx.currentTime;
+    this.duckMusicGain.gain.cancelScheduledValues(now);
+    this.duckMusicGain.gain.linearRampToValueAtTime(dbToLinear(duckCfg.musicDb), now + duckCfg.attackSec);
+  }
+
+  public exitEventCardAudio(): void {
+    if (!this.ctx || !this.duckMusicGain) return;
+    const duckCfg = audioManifest.ducking.event_card;
+    const now = this.ctx.currentTime;
+    this.duckMusicGain.gain.cancelScheduledValues(now);
+    this.duckMusicGain.gain.linearRampToValueAtTime(1.0, now + duckCfg.releaseSec);
+  }
+
   public handleVisibility(visible: boolean): void {
     if (!this.ctx) return;
     if (!visible) {
@@ -186,6 +227,13 @@ export class YuanAudioEngine {
           this.playSfxById('eco_silver');
           this.playSfxById('eco_grain_in');
           break;
+        case 'market_traded':
+          this.playSfxById('eco_trade');
+          break;
+        case 'caravan_sent':
+        case 'caravan_returned':
+          this.playSfxById('eco_caravan');
+          break;
         case 'build_started':
         case 'build_demolished':
           this.playSfxById('eco_build_start');
@@ -221,7 +269,18 @@ export class YuanAudioEngine {
           this.playBattleResultSequence('retreat');
           break;
         case 'stage_promoted':
-          // A-24: pol_rankup is Phase 3; Phase 2 has visual + text promotion with no extra audio
+        case 'rank_promoted':
+          this.playSfxById('pol_rankup');
+          break;
+        case 'rebellion_declared':
+          this.playSfxById('pol_rebel');
+          break;
+        case 'event_triggered':
+          this.playSfxById('pol_event');
+          break;
+        case 'decree_changed':
+        case 'title_earned':
+          this.playSfxById('pol_edict');
           break;
         default:
           break;
@@ -403,6 +462,7 @@ export class YuanAudioEngine {
    */
   public playEndSeasonSequence(params: {
     newSeason: SeasonIndex;
+    stage?: number;
     hasFamine: boolean;
     hasHarvest: boolean;
     hasBuildDone: boolean;
@@ -427,7 +487,12 @@ export class YuanAudioEngine {
       window.setTimeout(() => {
         this.playSfxById(SEASON_CUE_ID[params.newSeason]);
         if (!this.inBattle) {
-          void this.switchAmbience(SEASON_AMB_ID[params.newSeason]);
+          if (params.hasFamine) {
+            void this.startMusicCycle('mus_hunger');
+          } else if ((params.stage ?? 1) >= 3) {
+            void this.startMusicCycle('mus_town');
+          }
+          void this.switchAmbience((params.stage ?? 1) >= 3 ? 'amb_market' : SEASON_AMB_ID[params.newSeason]);
         }
       }, 1400),
     );

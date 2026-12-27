@@ -14,6 +14,7 @@
     "test:data": "vitest run tests/data",
     "test:phase1": "vitest run tests/data tests/acceptance/phase1",
     "test:phase2": "vitest run tests/data tests/acceptance/phase1 tests/acceptance/phase2",
+    "test:phase3": "vitest run tests/data tests/acceptance/phase1 tests/acceptance/phase2 tests/acceptance/phase3",
     "test:all": "vitest run tests/data tests/acceptance"
   },
   "dependencies": {

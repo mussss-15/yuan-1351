@@ -5,6 +5,7 @@ import {
   SEASON_NAMES,
   SEASON_SHORT_TH,
   TEXT_PHASE1,
+  TRAITS_DATA,
   UNITS_DATA,
   getBuildingDef,
   getEthnicity,
@@ -29,6 +30,18 @@ import {
   getLocalNodesForRegion,
   isNodeReachable,
 } from './localMap';
+import {
+  REGION_SPECIALTY_GOOD,
+  computeMarketQuote,
+  getBanknoteValueRate,
+  getCaravanRouteInfo,
+} from './market';
+import {
+  buildEventModal,
+  getRegionalDisasterForRegion,
+  pickTownsfolkQuote,
+  rollNextSeasonEvent,
+} from './events';
 import type {
   ActiveBattleState,
   BreakdownItem,
@@ -49,6 +62,7 @@ import type {
   SeasonReport,
   StageId,
   TacticId,
+  TitleId,
   TradeTaxRate,
   UnitId,
   WarningItem,
@@ -319,10 +333,13 @@ export function createInitialState(seed: number, options?: CreateStateOptions): 
   const examMode = Boolean(options?.examMode);
   const start = CONSTANTS.start.village.v;
   const premade = CONSTANTS.start.phase1_premade.v;
-  const region = options?.region ?? (premade.region as GameState['player']['region']);
+  const pOver = options?.player;
+  const region = pOver?.region ?? options?.region ?? (premade.region as GameState['player']['region']);
   const regDef = getRegion(region);
-  const eth = getEthnicity(premade.ethnicity);
-  const occ = getOccupation(premade.occupation);
+  const ethId = (pOver?.ethnicity ?? premade.ethnicity) as GameState['player']['ethnicity'];
+  const occId = (pOver?.occupation ?? premade.occupation) as GameState['player']['occupation'];
+  const eth = getEthnicity(ethId);
+  const occ = getOccupation(occId);
 
   const initialRng = seed >>> 0;
   const rolled = rollWeatherAndOmen(initialRng);
@@ -341,6 +358,9 @@ export function createInitialState(seed: number, options?: CreateStateOptions): 
   const startApproval = examMode ? start.approval_base : eth.approval_start;
   const startLoyalty = eth.loyalty_start;
   const startDiscipline = CONSTANTS.start.discipline.v + (examMode ? 0 : (occ.start_discipline_bonus ?? 0));
+  const startPrestige = start.prestige + (examMode ? 0 : (occ.start_bonus.prestige ?? 0));
+  const startSilver = start.silver + (examMode ? 0 : (occ.start_bonus.silver ?? 0));
+  const startCivGrain = start.civ_grain + (examMode ? 0 : (occ.start_bonus.civ_grain ?? 0));
   const startGrainTax = options?.grainTax ?? (CONSTANTS.treasury.grain_tax_default.v as GrainTaxRate);
   const startTradeTax = options?.tradeTax ?? (CONSTANTS.treasury.trade_tax_default.v as TradeTaxRate);
   const springPreset = CONSTANTS.labor.presets.v.spring_sow as [number, number, number, number, number];
@@ -358,6 +378,19 @@ export function createInitialState(seed: number, options?: CreateStateOptions): 
     stable: 0,
   };
 
+  const gender = (pOver?.gender ?? premade.gender) as 'male' | 'female';
+  const chronicle: GameState['chronicle'] = [];
+  if (!examMode && gender === 'female') {
+    // NPC§2.2: single opening sentence for female protagonist
+    chronicle.push({
+      year: CONSTANTS.time.start_year.v,
+      season: 0,
+      code: 'CH_OPEN_FEMALE',
+      iconZh: '印',
+      text: 'ใบไม้ผลิ 1351: ถือตราประจำตำแหน่งแทนบิดาที่ล้มป่วยเสียชีวิตกลางทาง',
+    });
+  }
+
   return {
     seed: seed >>> 0,
     rngState: rngCursor,
@@ -367,26 +400,33 @@ export function createInitialState(seed: number, options?: CreateStateOptions): 
     stage: 1,
     stage2UpgradeSeasonsLeft: 0,
     player: {
-      nameTh: premade.name_th,
-      nameZh: premade.name_zh,
-      banner: premade.banner,
-      gender: premade.gender as 'male' | 'female',
-      ethnicity: premade.ethnicity as GameState['player']['ethnicity'],
-      occupation: premade.occupation as GameState['player']['occupation'],
+      nameTh: pOver?.nameTh ?? premade.name_th,
+      nameZh: pOver?.nameZh ?? premade.name_zh,
+      banner: pOver?.banner ?? premade.banner,
+      gender,
+      ethnicity: ethId,
+      occupation: occId,
       region,
-      homeCity: regDef.home_city,
+      homeCity: pOver?.homeCity ?? regDef.home_city,
+      portraitIdx: pOver?.portraitIdx ?? 0,
+      sublineTh: pOver?.sublineTh,
     },
     civilians: startCivilians,
     soldiers: { spear_militia: startSoldiers },
     discipline: startDiscipline,
     stock: {
-      civ_grain: start.civ_grain,
+      civ_grain: startCivGrain,
       royal_grain: start.royal_grain,
-      silver: start.silver,
+      silver: startSilver,
+      banknotes: 0,
       materials: start.materials,
       iron: start.iron,
       weapons: start.weapons,
       horses: 0,
+      silk: 0,
+      salt: 0,
+      tea: 0,
+      dried_fish: 0,
     },
     land: start.land,
     pendingLand: 0,
@@ -438,9 +478,49 @@ export function createInitialState(seed: number, options?: CreateStateOptions): 
     pendingBattle: null,
     pendingRaidChoice: null,
     pendingChiefChoice: null,
+    pendingEvent: null,
+    dam1351Status: !examMode && region === 'central_plains' ? 'available' : 'none',
+    politics: {
+      status: 'A',
+      courtRank: null,
+      activeDecree: null,
+      titlesEarned: [],
+      equippedTitles: [],
+      missedQuotaStreak: 0,
+      blacklisted: false,
+      punitiveEta: 0,
+      punitiveCooldown: 0,
+      taxWaivedThisYear: false,
+      disasterSurvivedStreak: 0,
+      highTaxYearsStreak: 0,
+      overArmySeasonsStreak: 0,
+      warCaravansCompleted: 0,
+      ruthlessActsCount: 0,
+      credibility: 50,
+    },
+    market: {
+      seasonPriceRand: 1.0,
+      prevGrainBuyPrice: 0.55,
+      regionalSurge: 0,
+      caravans: [],
+      nextCaravanId: 1,
+      caravanHaltSeasons: 0,
+      portHaltSeasons: 0,
+      lastCaravanSummary: null,
+    },
+    events: {
+      cooldowns: {},
+      lastQuoteIdx: {},
+      canalLaborCutSeasons: 0,
+      refugeeRaidBoostSeasons: 0,
+      epidemicBoostSeasons: 0,
+      blizzardWinterOverride: false,
+      locustHarvestOverride: false,
+      lastDisasterBanner: null,
+    },
     approval: startApproval,
     loyalty: startLoyalty,
-    prestige: start.prestige,
+    prestige: startPrestige,
     merit: CONSTANTS.start.merit.v,
     history: {
       tradeTaxLast4: [],
@@ -468,7 +548,7 @@ export function createInitialState(seed: number, options?: CreateStateOptions): 
         POP_RAID: 0,
       },
     },
-    chronicle: [],
+    chronicle,
     lastReport: null,
     outcome: null,
   };
@@ -483,9 +563,16 @@ export function getUnitRecruitInfo(state: GameState, unitId: UnitId) {
   const eth = getEthnicity(state.player.ethnicity);
   const SStanding = standingSoldiers(state);
   const hardCap = floorSafe(state.civilians * CONSTANTS.population.standing_army_hard_cap.v);
+
+  const isRebel = state.politics.status === 'C';
+  let speedMul = 1.0;
+  if (isRebel) speedMul *= 1.5;
+  if (state.politics.activeDecree === 'mobilize') speedMul *= 1.5;
+  if (state.politics.equippedTitles.includes('frontier_rebel')) speedMul *= 1.2;
+
   const maxPerCmd = Math.max(
     CONSTANTS.army.recruit_per_command.v.min,
-    floorSafe(state.civilians * CONSTANTS.army.recruit_per_command.v.x_civilians),
+    floorSafe(state.civilians * CONSTANTS.army.recruit_per_command.v.x_civilians * speedMul),
   );
 
   let unlocked = true;
@@ -512,7 +599,11 @@ export function getUnitRecruitInfo(state: GameState, unitId: UnitId) {
   const overFree = def.counts_in_cap && (SStanding + maxCount) / Math.max(1, state.civilians) > CONSTANTS.population.standing_army_free_ratio.v;
   const overMul = overFree ? CONSTANTS.population.over_free_recruit_cost_mul.v : 1.0;
   const ethMul = unitId === 'mercenaries' ? (eth.mercenary_cost_mul ?? 1.0) : (eth.recruit_cost_mul ?? 1.0);
-  const silverPerUnit = def.silver * ethMul * overMul;
+  const rebelCostMul = isRebel ? 0.8 : 1.0;
+  const cpCostMul = state.player.region === 'central_plains' ? 0.8 : 1.0;
+  const titleCostMul = state.politics.equippedTitles.includes('hidden_fang_wolf') ? 0.9 : 1.0;
+  const decreeCostMul = state.politics.activeDecree === 'abolish_caste' ? 1.1 : 1.0;
+  const silverPerUnit = def.silver * ethMul * overMul * rebelCostMul * cpCostMul * titleCostMul * decreeCostMul;
 
   return {
     def,
@@ -678,7 +769,8 @@ function finalizeBattleOutcome(
           next.localMap.clearedDens.push(5);
           next.prestige = clamp(next.prestige + 4, 0, 100);
           next.stock.silver += 60;
-          parts.push('บารมี +4 · เงิน +60 · โอกาสโจรปล้น ×0.7');
+          if (next.politics.status === 'A') next.merit += 10;
+          parts.push(`บารมี +4 · เงิน +60${next.politics.status === 'A' ? ' · ผลงาน +10' : ''} · โอกาสโจรปล้น ×0.7`);
           const chief = next.localMap.denChiefs[5];
           if (chief) {
             next.pendingChiefChoice = {
@@ -693,7 +785,8 @@ function finalizeBattleOutcome(
           next.prestige = clamp(next.prestige + 8, 0, 100);
           next.stock.silver += 250;
           next.stock.weapons += 60;
-          parts.push('บารมี +8 · เงิน +250 · อาวุธ +60 · โอกาสโจรปล้น ×0.5');
+          if (next.politics.status === 'A') next.merit += 25;
+          parts.push(`บารมี +8 · เงิน +250 · อาวุธ +60${next.politics.status === 'A' ? ' · ผลงาน +25' : ''} · โอกาสโจรปล้น ×0.5`);
           const chief = next.localMap.denChiefs[6];
           if (chief) {
             next.pendingChiefChoice = {
@@ -731,11 +824,23 @@ function finalizeBattleOutcome(
       const cfg = CONSTANTS.commands.bandit_sweep.v;
       next.localMap.banditSweepSeasonsLeft = cfg.duration_seasons;
       next.prestige = clamp(next.prestige + cfg.prestige, 0, 100);
+      next.counters.raidsDefended += 1;
       rewardsText = `โอกาสโจรปล้นลดครึ่ง ${cfg.duration_seasons} ฤดู · บารมี +${cfg.prestige + prestigeGain}`;
     } else if (battle.context === 'stage3_raid') {
       next.approval = clamp(next.approval + 1, 0, 100);
       next.counters.raidsDefended += 1;
       rewardsText = 'กันโจรขั้น 3 ได้สำเร็จ · ความนิยม +1';
+    } else if (battle.context === 'punitive_force') {
+      next.prestige = clamp(next.prestige + 10, 0, 100);
+      next.politics.punitiveCooldown = 6;
+      next.chronicle.unshift({
+        year: next.year,
+        season: next.season,
+        code: 'CH_PUNITIVE_WIN',
+        iconZh: '勝',
+        text: `${SEASON_SHORT_TH[next.season]} ${next.year}: ตีทัพปราบหยวนแตกพ่าย บารมี +10 ราชสำนักเว้นส่งทัพ 6 ฤดู`,
+      });
+      rewardsText = 'ตีทัพปราบหยวนแตกพ่าย! บารมี +10 · หยวนเว้น 6 ฤดู';
     }
 
     // Immediate Stage 2 -> Stage 3 promotion check (BP§10)
@@ -1519,6 +1624,377 @@ export function applyAction(
       return { state: next, events };
     }
 
+    case 'set_quota': {
+      if (state.politics.status === 'C') return deny('สถานะกบฏไม่ต้องส่งโควตาภาษีหลวง');
+      next.policy.quota = action.choice;
+      events.push({ type: 'action_applied', payload: { quota: action.choice } });
+      return { state: next, events };
+    }
+
+    case 'trade_market': {
+      const amount = Math.floor(action.amount);
+      if (amount <= 0) return deny('จำนวนสินค้าต้องมากกว่า 0');
+      const isFree = !state.counters.freeBuyUsedThisSeason;
+      if (!isFree && state.commandsLeft < 1) return deny('ซื้อขายฟรีครบ 1 ครั้งแล้ว และคำสั่งหมดสำหรับฤดูนี้');
+
+      // BP§8: grain shortage cap if regional surge active
+      if (action.side === 'buy' && action.good === 'royal_grain' && state.market.regionalSurge >= 0.8) {
+        const cap = Math.max(10, floorSafe(state.civilians * 0.1));
+        if (amount > cap) return deny(`ข้าวขาดตลาด ซื้อได้สูงสุด ${cap} หน่วยในฤดูนี้`);
+      }
+
+      const quote = computeMarketQuote({
+        state,
+        good: action.good,
+        side: action.side,
+        amount,
+      });
+
+      if (action.side === 'buy') {
+        if (state.stock.silver + 1e-9 < quote.totalSilver) return deny('เงินไม่พอซื้อสินค้า');
+        next.stock.silver = Math.max(0, next.stock.silver - quote.totalSilver);
+        next.stock[action.good] = (next.stock[action.good] ?? 0) + amount;
+      } else {
+        const have = state.stock[action.good] ?? 0;
+        if (have + 1e-9 < amount) return deny('สินค้าในคลังไม่พอขาย');
+        next.stock[action.good] = Math.max(0, have - amount);
+        next.stock.silver += quote.totalSilver;
+      }
+
+      if (isFree) {
+        next.counters.freeBuyUsedThisSeason = true;
+      } else {
+        next.commandsLeft -= 1;
+      }
+      next.counters.buyValueThisSeason += quote.totalSilver;
+      events.push({ type: 'market_traded', payload: { good: action.good, side: action.side, amount } });
+      return { state: next, events };
+    }
+
+    case 'send_caravan': {
+      if (state.stage < 2) return deny('คาราวานปลดล็อกเมื่อขึ้นขั้น 2 (ป้อม)');
+      if (state.commandsLeft < 1) return deny('คำสั่งหมดแล้วสำหรับฤดูนี้');
+      if (state.market.caravanHaltSeasons > 0) return deny(`ด่านปิดจากภัยพิบัติ เหลือ ${state.market.caravanHaltSeasons} ฤดู`);
+      if (action.destRegion === state.player.region) return deny('ต้องเลือกภูมิภาคปลายทางอื่น');
+      const maxCaravans = Math.min(4, 1); // caravan_post unlocks Stage 4+
+      if (state.market.caravans.length >= maxCaravans) return deny(`ส่งคาราวานพร้อมกันได้สูงสุด ${maxCaravans} กอง`);
+
+      const amount = Math.floor(action.amount);
+      if (amount <= 0) return deny('จำนวนสินค้าต้องมากกว่า 0');
+      if ((state.stock[action.good] ?? 0) + 1e-9 < amount) return deny('สินค้าในคลังไม่พอส่งคาราวาน');
+
+      const localValQuote = computeMarketQuote({
+        state,
+        good: action.good,
+        side: 'sell',
+        amount,
+        ignoreRandom: true,
+      });
+      const capValue = Math.max(20, state.civilians * CONSTANTS.caravan.capacity_x_civilians.v);
+      if (localValQuote.totalSilver > capValue * 1.05) {
+        return deny(`เกินความจุคาราวาน (สูงสุดมูลค่าราว ${Math.round(capValue)} ตำลึง)`);
+      }
+
+      const route = getCaravanRouteInfo(
+        state.player.region,
+        action.destRegion,
+        0,
+        state.politics.activeDecree === 'promote_merchants',
+      );
+      const travelSilver = localValQuote.totalSilver * route.travelCostRate;
+      if (state.stock.silver + 1e-9 < travelSilver) return deny(`เงินไม่พอค่าเดินทาง (${Math.ceil(travelSilver)} ตำลึง)`);
+
+      const escort = Math.max(0, Math.min(Math.floor(action.escort), totalSoldiers(state)));
+      next.stock[action.good] = Math.max(0, (next.stock[action.good] ?? 0) - amount);
+      next.stock.silver = Math.max(0, next.stock.silver - travelSilver);
+      next.commandsLeft -= 1;
+      next.market.caravans.push({
+        id: next.market.nextCaravanId++,
+        good: action.good,
+        amount,
+        valueSent: localValQuote.totalSilver,
+        destRegion: action.destRegion,
+        seasonsLeft: route.seasons,
+        isWater: route.isWater,
+        escortSoldiers: escort,
+      });
+      events.push({ type: 'caravan_sent', payload: { destRegion: action.destRegion, amount } });
+      return { state: next, events };
+    }
+
+    case 'exchange_banknotes': {
+      const notes = state.stock.banknotes ?? 0;
+      if (notes <= 0) return deny('ไม่มีธนบัตรหยวนในคลัง');
+      const rate = getBanknoteValueRate(state.year);
+      if (rate <= 0) return deny('ธนบัตรหยวนเสื่อมค่าเป็นศูนย์แล้วตั้งแต่ ค.ศ. 1359');
+      const silverGain = notes * rate;
+      next.stock.banknotes = 0;
+      next.stock.silver += silverGain;
+      events.push({ type: 'market_traded', payload: { banknotesExchanged: notes, silverGain } });
+      return { state: next, events };
+    }
+
+    case 'repair_dam_1351': {
+      // A-05: 1 command, fixed 25 silver + 35 materials, Spring 1351 central_plains only
+      if (state.dam1351Status !== 'available' || state.year !== 1351 || state.season !== 0) {
+        return deny('ซ่อมเขื่อนเก่าได้เฉพาะใบไม้ผลิ ค.ศ. 1351 ในที่ราบภาคกลางเท่านั้น');
+      }
+      if (state.commandsLeft < 1) return deny('คำสั่งหมดแล้วสำหรับฤดูนี้');
+      const cfg = CONSTANTS.farming.old_dam_1351.v;
+      if (state.stock.silver + 1e-9 < cfg.silver) return deny(`เงินไม่พอ (ต้องการ ${cfg.silver})`);
+      if (state.stock.materials + 1e-9 < cfg.materials) return deny(`วัสดุไม่พอ (ต้องการ ${cfg.materials})`);
+      next.stock.silver = Math.max(0, next.stock.silver - cfg.silver);
+      next.stock.materials = Math.max(0, next.stock.materials - cfg.materials);
+      next.commandsLeft -= 1;
+      next.dam1351Status = 'repaired';
+      next.chronicle.unshift({
+        year: next.year,
+        season: next.season,
+        code: 'CH_DAM_1351',
+        iconZh: '渠',
+        text: 'ใบไม้ผลิ 1351: ซ่อมเขื่อนเก่าฮวงโหทันเวลา ลดผลกระทบน้ำท่วมปีนี้เหลือ ×0.92',
+      });
+      events.push({ type: 'build_started', payload: { dam1351: true } });
+      return { state: next, events };
+    }
+
+    case 'petition_rank': {
+      if (state.politics.status !== 'A') return deny('ฎีกาเลื่อนยศได้เฉพาะสถานะ A (ขุนนางหยวน)');
+      if (state.commandsLeft < 1) return deny('คำสั่งหมดแล้วสำหรับฤดูนี้');
+      const rankDef = TRAITS_DATA.court_ranks.find((r) => r.id === action.rankId);
+      if (!rankDef) return deny('ไม่พบยศที่ต้องการ');
+      if (action.rankId !== 'pass_captain' && action.rankId !== 'magistrate') {
+        return deny('ยศข้าหลวงจังหวัดขึ้นไปปลดล็อกในเฟส 4–5');
+      }
+      if (state.politics.courtRank === action.rankId) return deny('ท่านมียศนี้อยู่แล้ว');
+      if (action.rankId === 'magistrate' && state.politics.courtRank !== 'pass_captain') {
+        return deny('ต้องเป็นนายกองรักษาด่านก่อนจึงจะฎีกาเป็นนายอำเภอได้');
+      }
+      const eth = getEthnicity(state.player.ethnicity);
+      const reqMerit = Math.ceil(rankDef.merit * (eth.merit_cost_mul ?? 1.0));
+      if (state.merit < reqMerit) return deny(`ผลงานไม่พอ (ต้องการ ${reqMerit} มี ${Math.round(state.merit)})`);
+      if (state.loyalty < rankDef.loyalty) return deny(`ภักดีไม่พอ (ต้องการ ${rankDef.loyalty})`);
+      if (state.prestige < rankDef.prestige) return deny(`บารมีไม่พอ (ต้องการ ${rankDef.prestige})`);
+
+      next.commandsLeft -= 1;
+      next.politics.courtRank = action.rankId;
+      // BP§7: Imperial court reward pays half in Yuan banknotes!
+      const rewardSilver = action.rankId === 'pass_captain' ? 30 : 80;
+      next.stock.silver += rewardSilver * 0.5;
+      next.stock.banknotes += rewardSilver * 0.5;
+
+      // BP§11 & BP§14: Magistrate rank grants Node 10 (District Office) by imperial patent!
+      if (action.rankId === 'magistrate' && !next.localMap.ownedNodes.includes(10)) {
+        const node10 = getLocalNodesForRegion(next.player.region).find((n) => n.id === 10);
+        if (node10) {
+          next.localMap.ownedNodes.push(10);
+          const addedLand = Math.round(node10.pop * 0.65);
+          next.civilians += node10.pop;
+          next.land += addedLand;
+          next.stock.civ_grain += node10.pop * 3;
+        }
+        // Check immediate Stage 3 promotion if Stage 2 + >=6 nodes + prestige >= 20
+        if (next.stage === 2 && next.localMap.ownedNodes.length >= 6 && next.prestige >= 20) {
+          next.stage = 3;
+          events.push({ type: 'stage_promoted', payload: { stage: 3 } });
+        }
+      }
+
+      next.chronicle.unshift({
+        year: next.year,
+        season: next.season,
+        code: 'CH_RANK_COURT',
+        iconZh: '印',
+        text: `${SEASON_SHORT_TH[next.season]} ${next.year}: ฎีกาผ่าน ได้รับแต่งตั้งเป็น${rankDef.th} (รางวัลเงิน ${rewardSilver * 0.5} + ธนบัตร ${rewardSilver * 0.5})`,
+      });
+      events.push({ type: 'rank_promoted', payload: { rankId: action.rankId } });
+      return { state: next, events };
+    }
+
+    case 'declare_rebellion': {
+      if (state.politics.status === 'C') return deny('ท่านเป็นกบฏอิสระอยู่แล้ว');
+      next.politics.status = 'C';
+      next.politics.blacklisted = false;
+      next.politics.courtRank = null;
+      next.loyalty = 0;
+      next.politics.punitiveEta = 2; // BP§14: punitive expedition arrives in 2 seasons
+
+      // BP§13: Southern Han gets free volunteers 1% of P on declaring rebellion
+      let volunteers = 0;
+      if (state.player.ethnicity === 'han_south') {
+        volunteers = Math.max(1, floorSafe(state.civilians * 0.01));
+        next.soldiers.spear_militia = (next.soldiers.spear_militia ?? 0) + volunteers;
+      }
+
+      // BP§13: Title frontier_rebel if declaring rebellion before Stage 4
+      if (state.stage < 4 && !next.politics.titlesEarned.includes('frontier_rebel')) {
+        next.politics.titlesEarned.push('frontier_rebel');
+        events.push({ type: 'title_earned', payload: { titleId: 'frontier_rebel' } });
+      }
+
+      next.chronicle.unshift({
+        year: next.year,
+        season: next.season,
+        code: 'CH_REBEL',
+        iconZh: '旗',
+        text: `${SEASON_SHORT_TH[next.season]} ${next.year}: ชูธง "${next.player.banner}" ประกาศกบฏอิสระ!${
+          volunteers > 0 ? ` อาสาสมัครฮั่นใต้เข้าร่วม +${volunteers} คน` : ''
+        } ทัพปราบหยวนจะมาถึงใน 2 ฤดู`,
+      });
+      events.push({ type: 'rebellion_declared', payload: { volunteers } });
+      return { state: next, events };
+    }
+
+    case 'set_decree': {
+      next.politics.activeDecree = action.decree;
+      events.push({ type: 'decree_changed', payload: { decree: action.decree ?? 'none' } });
+      return { state: next, events };
+    }
+
+    case 'waive_tax_emergency': {
+      if (state.politics.taxWaivedThisYear) return deny('งดภาษีฉุกเฉินไปแล้วในปีนี้');
+      next.policy.grainTax = 0;
+      next.politics.taxWaivedThisYear = true;
+      next.approval = clamp(next.approval + 6, 0, 100);
+      next.chronicle.unshift({
+        year: next.year,
+        season: next.season,
+        code: 'CH_TAX_WAIVE',
+        iconZh: '赦',
+        text: `${SEASON_SHORT_TH[next.season]} ${next.year}: ประกาศงดภาษีข้าวฉุกเฉินทั้งปี ความนิยม +6`,
+      });
+      events.push({ type: 'action_applied', payload: { taxWaived: true } });
+      return { state: next, events };
+    }
+
+    case 'toggle_equip_title': {
+      if (!state.politics.titlesEarned.includes(action.titleId)) return deny('ยังไม่ได้รับฉายานี้');
+      const idx = next.politics.equippedTitles.indexOf(action.titleId);
+      if (idx >= 0) {
+        next.politics.equippedTitles.splice(idx, 1);
+      } else {
+        if (next.politics.equippedTitles.length >= 2) {
+          return deny('สวมฉายาพร้อมกันได้สูงสุด 2 ฉายา (BP§13)');
+        }
+        next.politics.equippedTitles.push(action.titleId);
+      }
+      events.push({ type: 'action_applied', payload: { titleId: action.titleId } });
+      return { state: next, events };
+    }
+
+    case 'resolve_event_choice': {
+      const evModal = next.pendingEvent;
+      if (!evModal) return deny('ไม่มีอีเวนต์ที่รอตัดสินใจ');
+      const choice = evModal.choices.find((c) => c.id === action.choiceId);
+      if (!choice || choice.disabled) return deny('ไม่สามารถเลือกทางเลือกนี้ได้');
+
+      next.events.lastQuoteIdx[evModal.quoteKey] = evModal.quoteIdx;
+      next.pendingEvent = null;
+      const P = next.civilians;
+
+      if (evModal.id === 'EV_WEAPON') {
+        next.events.cooldowns.EV_WEAPON = 6;
+        if (choice.id === 'bribe') {
+          next.stock.silver = Math.max(0, next.stock.silver - P * 0.12);
+          next.stock.weapons = Math.max(0, next.stock.weapons * 0.75);
+        } else if (choice.id === 'hide') {
+          const watchBonus = (next.buildings.watchtower ?? 0) * 0.1;
+          const hunterBonus = next.player.occupation === 'hunter' ? 0.15 : 0;
+          const chance = Math.min(0.95, 0.45 + watchBonus + hunterBonus);
+          const [u, r] = mulberry32Step(next.rngState);
+          next.rngState = r;
+          if (u >= chance) {
+            next.stock.weapons = Math.max(0, next.stock.weapons * 0.5);
+            next.loyalty = clamp(next.loyalty - 15, 0, 100);
+          }
+        } else if (choice.id === 'kill') {
+          next.politics.status = 'C';
+          next.politics.blacklisted = false;
+          next.politics.courtRank = null;
+          next.loyalty = 0;
+          next.politics.punitiveEta = 2;
+          events.push({ type: 'rebellion_declared', payload: { fromEvent: true } });
+        }
+      } else if (evModal.id === 'EV_BLACKLIST') {
+        if (choice.id === 'pay_back') {
+          const backPay = Math.round(Math.max(40, P * 0.15));
+          next.stock.silver = Math.max(0, next.stock.silver - backPay);
+          next.politics.blacklisted = false;
+          next.politics.missedQuotaStreak = 0;
+          next.loyalty = clamp(next.loyalty + 10, 0, 100);
+        } else if (choice.id === 'rebel') {
+          next.politics.status = 'C';
+          next.politics.blacklisted = false;
+          next.loyalty = 0;
+          next.politics.punitiveEta = 2;
+          events.push({ type: 'rebellion_declared', payload: { fromEvent: true } });
+        } else {
+          next.politics.blacklisted = true;
+        }
+      } else if (evModal.id === 'EV_REFUGEE') {
+        next.events.cooldowns.EV_REFUGEE = 4;
+        if (choice.id === 'accept_all') {
+          next.civilians += Math.round(P * 0.2);
+          next.loyalty = clamp(next.loyalty - 3, 0, 100);
+        } else if (choice.id === 'select_workers') {
+          next.civilians += Math.round(P * 0.08);
+          next.approval = clamp(next.approval - 3, 0, 100);
+        } else {
+          next.events.refugeeRaidBoostSeasons = 2;
+        }
+      } else if (evModal.id === 'EV_RIOT') {
+        next.events.cooldowns.EV_RIOT = 4;
+        if (choice.id === 'distribute') {
+          next.stock.royal_grain = Math.max(0, next.stock.royal_grain - P * 0.3);
+          next.policy.grainTax = 0;
+          next.politics.taxWaivedThisYear = true;
+          next.approval = clamp(next.approval + 12, 0, 100);
+        } else {
+          const dead = Math.round(P * 0.04);
+          next.civilians = Math.max(0, next.civilians - dead);
+          next.ledger.riotDeaths += dead;
+          next.approval = clamp(next.approval - 6, 0, 100);
+          next.counters.riotCalmSeasons = 4;
+        }
+      } else if (evModal.id === 'EV_CANAL') {
+        next.events.cooldowns.EV_CANAL = 4;
+        if (choice.id === 'send_labor') {
+          next.events.canalLaborCutSeasons = 1;
+          next.loyalty = clamp(next.loyalty + 4, 0, 100);
+        } else if (choice.id === 'pay_silver') {
+          next.stock.silver = Math.max(0, next.stock.silver - P * 0.08);
+        } else {
+          next.loyalty = clamp(next.loyalty - 12, 0, 100);
+        }
+      } else if (evModal.id === 'EV_PLAGUE') {
+        next.events.cooldowns.EV_PLAGUE = 6;
+        if (choice.id === 'quarantine') {
+          next.stock.silver = Math.max(0, next.stock.silver - P * 0.05);
+          next.civilians = Math.max(0, Math.round(P * 0.98));
+        } else {
+          next.civilians = Math.max(0, Math.round(P * 0.92));
+        }
+      } else if (evModal.id === 'EV_CORRUPT') {
+        next.events.cooldowns.EV_CORRUPT = 6;
+        if (choice.id === 'investigate') {
+          next.commandsLeft = Math.max(0, next.commandsLeft - 1);
+          next.stock.silver += next.stock.silver * 0.08;
+        } else {
+          next.stock.silver = Math.max(0, next.stock.silver * 0.85);
+        }
+      }
+
+      next.chronicle.unshift({
+        year: next.year,
+        season: next.season,
+        code: evModal.id,
+        iconZh: '事',
+        text: `${SEASON_SHORT_TH[next.season]} ${next.year}: ${evModal.title} — เลือก "${choice.label}"`,
+      });
+      events.push({ type: 'action_applied', payload: { eventId: evModal.id, choiceId: choice.id } });
+      return { state: next, events };
+    }
+
     case 'goodwill_grain': {
       if (state.commandsLeft < 1) return deny('คำสั่งหมดแล้วสำหรับฤดูนี้');
       const cfg = CONSTANTS.commands.goodwill_grain.v;
@@ -1646,18 +2122,29 @@ function runSeasonPipeline(
 
   const workshopLv = state.buildings.workshop ?? 0;
   const workshopMul = workshopLv >= 2 ? 1 + 0.2 * (workshopLv - 1) : 1.0;
+  const mobilizeMul = !examMode && state.politics.activeDecree === 'mobilize' ? 0.88 : 1.0;
   let craftSilver = 0;
   let weaponsProduced = 0;
   if (state.craftMode === 'weapons' && !examMode) {
     const armoryMul = 1 + 0.25 * (state.buildings.armory ?? 0);
-    const maxWeapons = craftWorkers * CONSTANTS.labor.weapons_per_crafter.v * workshopMul * armoryMul;
+    const maxWeapons = craftWorkers * CONSTANTS.labor.weapons_per_crafter.v * workshopMul * armoryMul * mobilizeMul;
     const ironPerWeapon = CONSTANTS.labor.iron_per_crafter_weapons.v / CONSTANTS.labor.weapons_per_crafter.v;
     const affordable = ironPerWeapon > 0 ? state.stock.iron / ironPerWeapon : maxWeapons;
     weaponsProduced = Math.min(maxWeapons, affordable);
     state.stock.iron = Math.max(0, state.stock.iron - weaponsProduced * ironPerWeapon);
     state.stock.weapons += weaponsProduced;
+  } else if (state.craftMode === 'specialty' && !examMode && workshopLv >= 1) {
+    const spec = REGION_SPECIALTY_GOOD[state.player.region];
+    if (spec.good) {
+      const node9SpecMul = node9Owned ? 1.5 : 1.0;
+      const produced = craftWorkers * spec.perWorker * workshopMul * node9SpecMul * mobilizeMul;
+      state.stock[spec.good] = (state.stock[spec.good] ?? 0) + produced;
+    } else {
+      craftSilver = craftWorkers * CONSTANTS.labor.general_work_silver.v * workshopMul * mobilizeMul;
+      state.stock.silver += craftSilver;
+    }
   } else {
-    craftSilver = craftWorkers * CONSTANTS.labor.general_work_silver.v * workshopMul;
+    craftSilver = craftWorkers * CONSTANTS.labor.general_work_silver.v * workshopMul * mobilizeMul;
     state.stock.silver += craftSilver;
   }
 
@@ -1670,13 +2157,22 @@ function runSeasonPipeline(
   const ethTradeMul = !examMode ? (eth.trade_value_mul ?? 1.0) : 1.0;
   const marketTradeMul = 1 + 0.15 * (state.buildings.market ?? 0);
   const node8TradeMul = state.localMap.ownedNodes.includes(8) ? 1.25 : 1.0;
+  const blacklistMul = !examMode && state.politics.blacklisted ? 0.7 : 1.0;
+  const decreeTradeMul =
+    !examMode && state.politics.activeDecree === 'promote_merchants'
+      ? 1.2
+      : !examMode && state.politics.activeDecree === 'martial_law'
+        ? 0.85
+        : 1.0;
   const tradeValue =
     tradeWorkers *
     CONSTANTS.labor.trade_value_per_worker.v *
     tradeTaxVolumeMap[state.policy.tradeTax] *
     ethTradeMul *
     marketTradeMul *
-    node8TradeMul;
+    node8TradeMul *
+    blacklistMul *
+    decreeTradeMul;
   const tradeTaxSilver = tradeValue * (state.policy.tradeTax / 100);
   state.stock.silver += tradeTaxSilver;
   state.history.tradeTaxLast4 = [...state.history.tradeTaxLast4, tradeTaxSilver].slice(-4);
@@ -1684,7 +2180,7 @@ function runSeasonPipeline(
   // STEP 8: Farming & Grain Tax
   const irrLv = state.buildings.irrigation;
   const fertility = examMode ? CONSTANTS.phase1_test_overrides.village_exam.v.fertility_override : reg.fertility;
-  const charFarmMul = examMode ? 1.0 : (eth.farm_yield_mul ?? 1.0);
+  const charFarmMul = examMode ? 1.0 : (eth.farm_yield_mul ?? 1.0) * mobilizeMul;
   const isSouthernEarly = !examMode && CONSTANTS.farming.southern_regions.v.includes(state.player.region);
   const cropYield =
     state.crop.type === 'cash_crop'
@@ -1701,6 +2197,7 @@ function runSeasonPipeline(
   let grainTaxCollected = 0;
   let civGrainFromHarvest = 0;
   const harvestBreakdown: BreakdownItem[] = [];
+  const bloodsuckerTaxMul = !examMode && state.politics.equippedTitles.includes('bloodsucker_official') ? 1.1 : 1.0;
 
   if (season === 0) {
     const ironShortage = !examMode && state.stock.iron < P0 * CONSTANTS.farming.tool_iron_ratio.v;
@@ -1709,6 +2206,9 @@ function runSeasonPipeline(
     state.crop.careFactor = 1.0;
     state.crop.earlyHarvestCollected = 0;
     state.crop.earlyTaxCollected = 0;
+    if (!isForecast && state.dam1351Status === 'available') {
+      state.dam1351Status = 'missed';
+    }
   } else if (season === 1) {
     const A = state.crop.sownArea;
     state.crop.careFactor = A > 0 ? Math.min(1, farmWorkers / (0.5 * A)) : 0;
@@ -1721,7 +2221,7 @@ function runSeasonPipeline(
       const earlyShare = CONSTANTS.farming.southern_early_share.v;
       harvestTotal =
         earlyShare * A * cropYield * fertility * irrYieldMul * state.crop.careFactor * 1.0 * wMul * charFarmMul * toolMul;
-      grainTaxCollected = harvestTotal * (state.policy.grainTax / 100);
+      grainTaxCollected = Math.min(harvestTotal, harvestTotal * (state.policy.grainTax / 100) * bloodsuckerTaxMul);
       civGrainFromHarvest = harvestTotal - grainTaxCollected;
       state.stock.royal_grain += grainTaxCollected;
       state.stock.civ_grain += civGrainFromHarvest;
@@ -1735,14 +2235,23 @@ function runSeasonPipeline(
     harvestFactor = A > 0 ? Math.min(1, farmWorkers / A) : 0;
     const wUsed: WeatherKind = isForecast ? 'normal' : state.crop.hiddenWeather;
     weatherObserved = wUsed;
-    const wMul = effectiveWeatherMul(wUsed, state.crop.type, irrLv);
+    let wMul = effectiveWeatherMul(wUsed, state.crop.type, irrLv);
+    if (!examMode && year === 1351 && state.player.region === 'central_plains') {
+      // A-05: 1351 central_plains forced flood weather multiplier
+      wMul =
+        state.dam1351Status === 'repaired'
+          ? CONSTANTS.farming.old_dam_1351.v.repaired_mul
+          : CONSTANTS.farming.old_dam_1351.v.weather_mul;
+    } else if (!examMode && state.events.locustHarvestOverride) {
+      wMul = Math.min(wMul, 0.45);
+    }
     const irrYieldMul = 1 + CONSTANTS.farming.irrigation_yield_per_level.v * irrLv;
     const toolMul = state.crop.ironShortage ? 1 + CONSTANTS.farming.tool_shortage_yield.v : 1.0;
     const autumnShare = isSouthernEarly ? 1 - CONSTANTS.farming.southern_early_share.v : 1.0;
 
     harvestTotal =
       autumnShare * A * cropYield * fertility * irrYieldMul * state.crop.careFactor * harvestFactor * wMul * charFarmMul * toolMul;
-    grainTaxCollected = harvestTotal * (state.policy.grainTax / 100);
+    grainTaxCollected = Math.min(harvestTotal, harvestTotal * (state.policy.grainTax / 100) * bloodsuckerTaxMul);
     civGrainFromHarvest = harvestTotal - grainTaxCollected;
     state.stock.royal_grain += grainTaxCollected;
     state.stock.civ_grain += civGrainFromHarvest;
@@ -1764,19 +2273,19 @@ function runSeasonPipeline(
       { key: 'care', label: '× ดูแลฤดูร้อน', value: Number(state.crop.careFactor.toFixed(2)), kind: 'mul' },
       { key: 'harv', label: '× เก็บเกี่ยว', value: Number(harvestFactor.toFixed(2)), kind: 'mul' },
       { key: 'weather', label: `× อากาศ${weatherTh[wUsed]}`, value: Number(wMul.toFixed(2)), kind: 'mul' },
-      { key: 'char', label: '× ตัวละคร', value: charFarmMul, kind: 'mul' },
+      { key: 'char', label: '× ตัวละคร', value: Number(charFarmMul.toFixed(2)), kind: 'mul' },
       { key: 'total', label: 'ได้ข้าวรอบใบไม้ร่วง', value: Math.round(harvestTotal), kind: 'total' },
     );
   }
 
-  // STEP 9: Imperial Quota (Autumn)
+  // STEP 9: Imperial Quota (Autumn) — Status C rebels pay 0 quota (BP§14)
   let quotaApplied: SeasonReport['quotaApplied'] = null;
   let quotaGrainPaid = 0;
   let quotaSilverPaid = 0;
   let loyaltyDelta = 0;
   let meritDelta = 0;
 
-  if (season === 2) {
+  if (season === 2 && (examMode || state.politics.status !== 'C')) {
     const quotaRate =
       year >= 1360
         ? CONSTANTS.treasury.quota_rate_late.v['1360']
@@ -1795,44 +2304,69 @@ function runSeasonPipeline(
       state.stock.royal_grain = Math.max(0, state.stock.royal_grain - quotaGrainPaid);
       state.stock.silver = Math.max(0, state.stock.silver - quotaSilverPaid);
     } else {
-      let chosen: 'full' | 'half' | 'none' = 'full';
-      if (state.stock.royal_grain + 1e-9 < fullGrainDue || state.stock.silver + 1e-9 < fullSilverDue) {
-        if (state.stock.royal_grain + 1e-9 >= fullGrainDue * 0.5 && state.stock.silver + 1e-9 >= fullSilverDue * 0.5) {
-          chosen = 'half';
-        } else {
-          chosen = 'none';
+      const order: Array<'over' | 'full' | 'half' | 'none'> = ['over', 'full', 'half', 'none'];
+      let idx = order.indexOf(state.policy.quota);
+      if (idx < 0) idx = 1;
+      let chosen: 'over' | 'full' | 'half' | 'none' = 'none';
+      for (let i = idx; i < order.length; i++) {
+        const cand = order[i]!;
+        const mul = CONSTANTS.treasury.quota_choices.v[cand].mul;
+        if (state.stock.royal_grain + 1e-9 >= fullGrainDue * mul && state.stock.silver + 1e-9 >= fullSilverDue * mul) {
+          chosen = cand;
+          break;
         }
       }
       const qCfg = CONSTANTS.treasury.quota_choices.v[chosen];
+      const meritTitleMul = state.politics.equippedTitles.includes('pillar_of_yuan') ? 1.2 : 1.0;
+      const scholarPetitionMul = occ.petition_merit_mul ?? 1.0;
       quotaApplied = chosen;
       quotaGrainPaid = fullGrainDue * qCfg.mul;
       quotaSilverPaid = fullSilverDue * qCfg.mul;
       state.stock.royal_grain = Math.max(0, state.stock.royal_grain - quotaGrainPaid);
       state.stock.silver = Math.max(0, state.stock.silver - quotaSilverPaid);
       loyaltyDelta = qCfg.loyalty;
-      meritDelta = qCfg.merit;
+      meritDelta = Math.round(qCfg.merit * meritTitleMul * scholarPetitionMul);
       state.loyalty = clamp(state.loyalty + loyaltyDelta, 0, 100);
       state.merit += meritDelta;
       state.history.defaultsInRow = chosen === 'none' ? state.history.defaultsInRow + 1 : 0;
+      state.politics.missedQuotaStreak = state.history.defaultsInRow;
+      if (chosen === 'over' && !isForecast) {
+        state.stock.banknotes += 10;
+      }
     }
+    state.history.grainTaxThisYear = 0;
+  } else if (season === 2) {
     state.history.grainTaxThisYear = 0;
   }
 
-  // STEP 10: Civilian Food Consumption
+  // STEP 10: Civilian Food Consumption (+ dried_fish auto-substitution per BP§6)
   const isNorthWinter =
     season === 3 && (state.player.region === 'north' || state.player.region === 'northwest') && !examMode;
-  const basePerCiv =
+  let basePerCiv =
     season === 3
       ? isNorthWinter
         ? CONSTANTS.food.civilian_winter_north.v
         : CONSTANTS.food.civilian_winter.v
       : CONSTANTS.food.civilian.v;
+  if (!examMode && season === 3 && state.events.blizzardWinterOverride) {
+    basePerCiv = 1.35;
+  }
   const rationMul = state.policy.relief === 'ration75' ? CONSTANTS.food.relief_policies.v.ration75.consume : 1.0;
-  const civNeed = P0 * basePerCiv * rationMul;
+  const titleConsumeMul = !examMode && state.politics.equippedTitles.includes('granary_savior') ? 0.95 : 1.0;
+  const decreeConsumeMul = !examMode && state.politics.activeDecree === 'open_gates' ? 1.05 : 1.0;
+  const civNeed = P0 * basePerCiv * rationMul * titleConsumeMul * decreeConsumeMul;
 
   const civAteOwn = Math.min(state.stock.civ_grain, civNeed);
   state.stock.civ_grain = Math.max(0, state.stock.civ_grain - civAteOwn);
   let shortfall = Math.max(0, civNeed - civAteOwn);
+
+  if (!examMode && shortfall > 1e-9 && (state.stock.dried_fish ?? 0) > 0) {
+    const fishGrainVal = CONSTANTS.food.fish_as_grain.v;
+    const fishNeeded = shortfall / fishGrainVal;
+    const fishUsed = Math.min(state.stock.dried_fish, fishNeeded);
+    state.stock.dried_fish = Math.max(0, state.stock.dried_fish - fishUsed);
+    shortfall = Math.max(0, shortfall - fishUsed * fishGrainVal);
+  }
 
   let royalReliefUsed = 0;
   let feastExtraUsed = 0;
@@ -2325,6 +2859,215 @@ function runSeasonPipeline(
     if (state.counters.riotCalmSeasons > 0) state.counters.riotCalmSeasons -= 1;
     if (state.localMap.banditSweepSeasonsLeft > 0) state.localMap.banditSweepSeasonsLeft -= 1;
 
+    // Phase 3 end-of-season systems (strictly gated by !examMode to preserve Exam 4)
+    if (!examMode && !state.outcome) {
+      // 1. Politics Status A <-> B transitions & decree loyalty drift
+      if (state.politics.activeDecree === 'open_gates') {
+        state.loyalty = clamp(state.loyalty - 1, 0, 100);
+      }
+      if (state.politics.activeDecree === 'abolish_caste' && state.politics.status === 'A') {
+        state.loyalty = clamp(state.loyalty - 1, 0, 100);
+      }
+      if (state.politics.equippedTitles.includes('black_market_boss')) {
+        state.loyalty = clamp(state.loyalty - 1, 0, 100);
+      }
+      if (state.politics.status === 'A' && (state.loyalty < 30 || state.politics.missedQuotaStreak >= 2)) {
+        state.politics.status = 'B';
+        state.chronicle.unshift({
+          year,
+          season,
+          code: 'CH_STATUS_B',
+          iconZh: '叛',
+          text: `${SEASON_SHORT_TH[season]} ${year}: ราชสำนักเริ่มระแวง สถานะเปลี่ยนเป็น B (แข็งข้อเงียบ)`,
+        });
+      } else if (state.politics.status === 'B' && state.loyalty >= 45 && !state.politics.blacklisted) {
+        state.politics.status = 'A';
+      }
+
+      // 2. Resolve arriving Caravans (BP§8)
+      const stillTraveling: GameState['market']['caravans'] = [];
+      state.market.lastCaravanSummary = null;
+      for (const car of state.market.caravans) {
+        if (car.seasonsLeft > 1) {
+          stillTraveling.push({ ...car, seasonsLeft: car.seasonsLeft - 1 });
+          continue;
+        }
+        const escortRatio = car.escortSoldiers / Math.max(1, state.civilians);
+        const robCfg = CONSTANTS.caravan.rob.v;
+        const raidChance = Math.max(
+          robCfg.floor,
+          robCfg.base +
+            (state.market.regionalSurge > 0 ? robCfg.war_zone : 0) +
+            (escortRatio >= robCfg.escort_min_x_civilians ? robCfg.escorted : 0),
+        );
+        const [uRaid, r1] = mulberry32Step(state.rngState);
+        state.rngState = r1;
+        const destQuote = computeMarketQuote({
+          state,
+          good: car.good,
+          side: 'sell',
+          amount: car.amount,
+          destRegion: car.destRegion,
+        });
+        if (uRaid < raidChance) {
+          const [lossPct, r2] = randFloat(state.rngState, 0.6, 1.0);
+          state.rngState = r2;
+          const salvage = destQuote.totalSilver * (1 - lossPct);
+          state.stock.silver += salvage;
+          const escortLost = floorSafe(car.escortSoldiers * 0.2);
+          if (escortLost > 0) applySoldierCasualties(state.soldiers, escortLost);
+          const lostVal = Math.round(destQuote.totalSilver * lossPct);
+          const q = pickTownsfolkQuote('caravan_raided', state.events.lastQuoteIdx, state.elapsed + car.id);
+          state.events.lastQuoteIdx.caravan_raided = q.idx;
+          state.market.lastCaravanSummary = `คาราวานถูกปล้น! ${q.text.replace('{มูลค่า}', `${lostVal} ตำลึง`)} (ได้คืน ${Math.round(salvage)} ตำลึง)`;
+        } else {
+          state.stock.silver += destQuote.totalSilver;
+          if (state.market.regionalSurge > 0) state.politics.warCaravansCompleted += 1;
+          const q = pickTownsfolkQuote('caravan_arrived', state.events.lastQuoteIdx, state.elapsed + car.id);
+          state.events.lastQuoteIdx.caravan_arrived = q.idx;
+          state.market.lastCaravanSummary = `คาราวานถึง${getRegion(car.destRegion).th}: ${q.text.replace('{เงิน}', `${Math.round(destQuote.totalSilver)}`)}`;
+        }
+        events.push({ type: 'caravan_returned', payload: { caravanId: car.id } });
+      }
+      state.market.caravans = stillTraveling;
+
+      // 3. Regional Disasters (BP§21) when Autumn weather is 'disaster' (outside 1351 central_plains dam)
+      state.events.lastDisasterBanner = null;
+      state.events.blizzardWinterOverride = false;
+      state.events.locustHarvestOverride = false;
+      if (season === 2 && weatherObserved === 'disaster' && !(year === 1351 && state.player.region === 'central_plains')) {
+        const disId = getRegionalDisasterForRegion(state.player.region, season);
+        if (disId === 'DS_FLOOD') {
+          state.land = Math.max(40, Math.round(state.land * 0.85));
+          state.stock.materials = Math.max(0, state.stock.materials * 0.8);
+          state.events.lastDisasterBanner = 'น้ำท่วมฮวงโห: ที่นา −15% · วัสดุ −20%';
+        } else if (disId === 'DS_TYPHOON') {
+          state.market.portHaltSeasons = 2;
+          state.events.lastDisasterBanner = 'ไต้ฝุ่น: ท่าเรือหยุด 2 ฤดู · โจรสลัดชุกชุม';
+        } else if (disId === 'DS_LOCUST') {
+          state.events.locustHarvestOverride = true;
+          state.events.lastDisasterBanner = 'แล้ง-ตั๊กแตน: ผลผลิตเสียหายหนัก';
+        } else if (disId === 'DS_EPIDEMIC') {
+          state.events.epidemicBoostSeasons = 2;
+          state.events.lastDisasterBanner = 'น้ำหลาก-โรค: โอกาสโรคระบาดสูงขึ้น 2 ฤดู';
+        } else if (disId === 'DS_LANDSLIDE') {
+          state.market.caravanHaltSeasons = 2;
+          state.events.lastDisasterBanner = 'ดินถล่มปิดด่าน: คาราวานหยุด 2 ฤดู';
+        }
+        state.market.regionalSurge = Math.min(1.0, state.market.regionalSurge + 0.5);
+      }
+      if (season === 2 && state.player.region === 'north' && weatherObserved === 'disaster') {
+        state.events.blizzardWinterOverride = true;
+      }
+
+      // 4. Status C Yuan Punitive Force countdown (BP§14)
+      if (state.politics.punitiveCooldown > 0) state.politics.punitiveCooldown -= 1;
+      if (state.politics.status === 'C' && !state.pendingBattle && !state.pendingRaidChoice) {
+        if (state.politics.punitiveEta > 0) {
+          state.politics.punitiveEta -= 1;
+          if (state.politics.punitiveEta === 0) {
+            const range =
+              state.stage === 1
+                ? [60, 120]
+                : state.stage === 2
+                  ? [400, 800]
+                  : [2000, 4000];
+            const [troops, rP] = randInt(state.rngState, range[0]!, range[1]!);
+            state.rngState = rP;
+            const homeNode = getLocalNodesForRegion(state.player.region)[0]!;
+            state.pendingBattle = buildActiveBattle({
+              state,
+              context: 'punitive_force',
+              locationTh: `ทัพปราบหยวนบุก${homeNode.th}`,
+              terrain: homeNode.terrain,
+              wallLevel: state.buildings.wall,
+              isPlayerDefender: true,
+              enemyNameTh: 'ทัพปราบราชสำนักหยวน',
+              enemyNameZh: '元軍',
+              enemyTroops: troops,
+              enemyQuality: 1.0,
+              enemyMorale: 65,
+              enemyComp: [0.45, 0.25, 0.3],
+              enemyTacticWeights: [50, 25, 25],
+              enemyShieldShare: 0.3,
+              enemyMookKind: 'garrison',
+            });
+            events.push({ type: 'battle_started', payload: { punitive: true } });
+          }
+        }
+      }
+
+      // 5. Title unlocks (BP§13)
+      const grantTitle = (tid: TitleId, thName: string) => {
+        if (!state.politics.titlesEarned.includes(tid)) {
+          state.politics.titlesEarned.push(tid);
+          state.chronicle.unshift({
+            year,
+            season,
+            code: 'CH_TITLE',
+            iconZh: '號',
+            text: `${SEASON_SHORT_TH[season]} ${year}: ได้รับฉายา "${thName}"`,
+          });
+          events.push({ type: 'title_earned', payload: { titleId: tid } });
+        }
+      };
+      if (state.counters.raidsDefended >= 6) grantTitle('bandit_slayer', 'มือปราบโจร');
+      if (state.politics.ruthlessActsCount >= 3) grantTitle('ruthless_warlord', 'ขุนศึกไร้ปรานี');
+      if (state.politics.warCaravansCompleted >= 5) grantTitle('black_market_boss', 'เจ้าพ่อตลาดมืด');
+      if (shortfall <= 0.5 && (weatherObserved === 'disaster' || state.politics.disasterSurvivedStreak > 0)) {
+        state.politics.disasterSurvivedStreak += 1;
+        if (state.politics.disasterSurvivedStreak >= 4) grantTitle('granary_savior', 'ผู้กอบกู้ยุ้งฉาง');
+      } else if (shortfall > 0.5) {
+        state.politics.disasterSurvivedStreak = 0;
+      }
+      if (state.politics.status !== 'C' && SStanding0 > P0 * 0.05) {
+        state.politics.overArmySeasonsStreak += 1;
+        if (state.politics.overArmySeasonsStreak >= 6) grantTitle('hidden_fang_wolf', 'หมาป่าซ่อนเขี้ยว');
+      } else {
+        state.politics.overArmySeasonsStreak = 0;
+      }
+      if (season === 3) {
+        if (state.policy.grainTax === 45) {
+          state.politics.highTaxYearsStreak += 1;
+          if (state.politics.highTaxYearsStreak >= 2) grantTitle('bloodsucker_official', 'ขุนนางหน้าเลือด');
+        } else {
+          state.politics.highTaxYearsStreak = 0;
+        }
+      }
+
+      // 6. Roll next season's market price factor (0.92-1.08) & decay surge/cooldowns
+      state.market.prevGrainBuyPrice = computeMarketQuote({
+        state,
+        good: 'royal_grain',
+        side: 'buy',
+        amount: 1,
+      }).unitPrice;
+      const [pRand, rMkt] = randFloat(state.rngState, 0.92, 1.08);
+      state.rngState = rMkt;
+      state.market.seasonPriceRand = pRand;
+      state.market.regionalSurge = Math.max(0, Number((state.market.regionalSurge - 0.1).toFixed(2)));
+      if (state.market.caravanHaltSeasons > 0) state.market.caravanHaltSeasons -= 1;
+      if (state.market.portHaltSeasons > 0) state.market.portHaltSeasons -= 1;
+      if (state.events.canalLaborCutSeasons > 0) state.events.canalLaborCutSeasons -= 1;
+      if (state.events.refugeeRaidBoostSeasons > 0) state.events.refugeeRaidBoostSeasons -= 1;
+      if (state.events.epidemicBoostSeasons > 0) state.events.epidemicBoostSeasons -= 1;
+      for (const k of Object.keys(state.events.cooldowns)) {
+        if ((state.events.cooldowns[k] ?? 0) > 0) state.events.cooldowns[k] = state.events.cooldowns[k]! - 1;
+      }
+
+      // 7. Roll at most 1 ready Phase 3 choice event (BP§21)
+      if (!state.pendingEvent && !state.pendingBattle && !state.pendingRaidChoice && state.elapsed >= 1) {
+        const evRoll = rollNextSeasonEvent(state, SStanding0, shortfallRatio);
+        state.rngState = evRoll.nextRng;
+        if (evRoll.eventId) {
+          state.pendingEvent = buildEventModal(state, evRoll.eventId);
+          if (state.pendingEvent) {
+            events.push({ type: 'event_triggered', payload: { eventId: evRoll.eventId } });
+          }
+        }
+      }
+    }
+
     state.elapsed += 1;
     const nextSeason = ((season + 1) % 4) as SeasonIndex;
     state.season = nextSeason;
@@ -2333,6 +3076,7 @@ function runSeasonPipeline(
       state.land += state.pendingLand;
       state.pendingLand = 0;
       state.counters.goodwillUsedThisYear = 0;
+      state.politics.taxWaivedThisYear = false;
 
       const nextRoll = rollWeatherAndOmen(state.rngState);
       state.rngState = nextRoll.nextRng;
