@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "channels", "ducking", "cooldowns", "important_queue_max", "music_loop_rule", "vibration_ms", "vibration_map", "music", "ambience", "sfx"],
+  "properties": {
+    "music": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "phase", "bpm", "specDurationSec", "loop", "layers", "sampleRate", "loopSamples", "gain", "source"],
+        "properties": {
+          "source": { "enum": ["placeholder", "final"] }
+        }
+      }
+    },
+    "ambience": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "phase", "specDurationSec", "sampleRate", "loopSamples", "gain", "source"],
+        "properties": {
+          "source": { "enum": ["placeholder", "final"] }
+        }
+      }
+    },
+    "sfx": {
+      "type": "array",
+      "minItems": 51,
+      "maxItems": 51,
+      "items": {
+        "type": "object",
+        "required": ["id", "channel", "phase", "durationSec", "variants", "gain", "source"],
+        "properties": {
+          "channel": { "enum": ["ui", "world", "important"] },
+          "variants": { "type": "integer", "minimum": 1 },
+          "source": { "enum": ["placeholder", "final"] }
+        }
+      }
+    }
+  }
+}

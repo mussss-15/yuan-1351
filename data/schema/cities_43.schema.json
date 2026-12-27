@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "canvas", "regions", "cities"],
+  "properties": {
+    "_meta": { "type": "object", "required": ["schema", "source"] },
+    "canvas": { "type": "object", "required": ["width", "height"], "properties": { "width": { "type": "number" }, "height": { "type": "number" } } },
+    "regions": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["id", "th", "zh", "home_city", "fertility", "src"],
+        "properties": {
+          "id": { "type": "string" },
+          "th": { "type": "string" },
+          "zh": { "type": "string" },
+          "home_city": { "type": "integer", "minimum": 1, "maximum": 43 },
+          "fertility": { "type": "number", "minimum": 0.5, "maximum": 2.0 }
+        }
+      }
+    },
+    "cities": {
+      "type": "array",
+      "minItems": 43,
+      "maxItems": 43,
+      "items": {
+        "type": "object",
+        "required": ["id", "th", "region", "pop", "wall", "terrain", "neighbors", "start_owner", "x", "y", "star", "src"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "maximum": 43 },
+          "th": { "type": "string" },
+          "zh": { "type": ["string", "null"] },
+          "region": { "type": "string" },
+          "pop": { "type": "integer", "minimum": 100000 },
+          "wall": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "terrain": { "enum": ["plain", "hill", "mountain", "river_basin", "coast"] },
+          "neighbors": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 43 } },
+          "start_owner": { "type": "string" },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "star": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

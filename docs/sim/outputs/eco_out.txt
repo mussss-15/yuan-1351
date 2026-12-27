@@ -1,0 +1,57 @@
+0 413 gp 380 gs 116 ag 80 mat 41 sup 57 short% 0 H 0 land 260
+1 428 gp 0 gs 52 ag 46 mat 12 sup 58 short% 0 H 0 land 260
+2 444 gp 977 gs 293 ag 57 mat 34 sup 61 short% 0 H 1756 land 260
+3 463 gp 488 gs 257 ag 52 mat 40 sup 62 short% 0 H 0 land 260
+4 484 gp 25 gs 222 ag 64 mat 64 sup 64 short% 0 H 0 land 260
+5 409 gp 0 gs 0 ag -6 mat 113 sup 57 short% 24 H 0 land 260
+6 424 gp 1571 gs 356 ag 5 mat 134 sup 59 short% 0 H 2475 land 260
+7 440 gp 1105 gs 318 ag 47 mat 197 sup 60 short% 0 H 0 land 260
+8 459 gp 665 gs 281 ag 59 mat 220 sup 62 short% 0 H 0 land 260
+9 479 gp 206 gs 245 ag 29 mat 196 sup 63 short% 0 H 0 land 260
+10 496 gp 1866 gs 468 ag 34 mat 221 sup 61 short% 0 H 2672 land 260
+11 516 gp 1320 gs 427 ag 85 mat 295 sup 62 short% 0 H 0 land 260
+tax0 alive 1 P 731 dead 19 ag 189 sup 73
+tax0.1 alive 0.992 P 760 dead 29 ag 188 sup 80
+tax0.2 alive 0.972 P 682 dead 33 ag 183 sup 70
+tax0.3 alive 0.898 P 579 dead 34 ag 166 sup 55
+tax0.45 alive 0.892 P 454 dead 34 ag 150 sup 31
+farm0.3 alive 0 P 84 dead 201 ag -4 sup 16
+farm0.45 alive 0.688 P 240 dead 145 ag 26 sup 45
+farm0.55 alive 0.894 P 556 dead 65 ag 133 sup 65
+farm0.65 alive 0.972 P 682 dead 33 ag 183 sup 70
+farm0.75 alive 1 P 692 dead 17 ag 149 sup 72
+farm0.85 alive 1 P 693 dead 13 ag 108 sup 72
+fert0.8 alive 0.864 P 415 dead 95 ag 50 sup 58
+fert1.0 alive 0.972 P 682 dead 33 ag 183 sup 70
+fert1.2 alive 1 P 693 dead 14 ag 192 sup 72
+hardy alive 1 P 633 dead 31 ag 88 sup 69
+fert.8 hardy .75 alive 0.996 P 485 dead 72 ag 43 sup 61
+fert.8 .75 alive 0.894 P 663 dead 56 ag 107 sup 68
+sold0 alive 1 P 626 dead 16 ag 202 sup 63
+sold20 alive 0.972 P 682 dead 33 ag 183 sup 70
+sold40 alive 0.876 P 639 dead 66 ag 49 sup 71
+sold80 alive 0.66 P 262 dead 132 ag 11 sup 49
+FINAL preset .70
+tax0 alive 1 P 732 dead 16 ag 185 sup 73
+tax0.1 alive 1 P 768 dead 20 ag 173 sup 82
+tax0.2 alive 0.992 P 688 dead 20 ag 166 sup 72
+tax0.3 alive 0.984 P 582 dead 20 ag 152 sup 57
+tax0.45 alive 0.926 P 455 dead 22 ag 141 sup 32
+fert0.8 alive 0.894 P 547 dead 67 ag 63 sup 65
+fert0.9 alive 0.91 P 680 dead 43 ag 146 sup 70
+fert1.0 alive 0.992 P 688 dead 20 ag 166 sup 72
+fert1.1 alive 1 P 693 dead 15 ag 171 sup 72
+fert1.25 alive 1 P 693 dead 9 ag 171 sup 72
+fert.8 hardy .8 alive 1 P 599 dead 44 ag 57 sup 66
+0 413 gp 380 gs 116 ag 78 mat 38 sup 57 short% 0 H 0 land 260
+1 428 gp 0 gs 52 ag 102 mat 77 sup 58 short% 0 H 0 land 260
+2 444 gp 1463 gs 388 ag 61 mat 36 sup 60 short% 0 H 2363 land 260
+3 462 gp 974 gs 347 ag 45 mat 32 sup 61 short% 0 H 0 land 260
+4 482 gp 511 gs 308 ag 55 mat 53 sup 64 short% 0 H 0 land 260
+5 505 gp 29 gs 271 ag 25 mat 30 sup 65 short% 0 H 0 land 260
+6 530 gp 1942 gs 704 ag 37 mat 52 sup 67 short% 0 H 3023 land 260
+7 558 gp 1359 gs 657 ag 63 mat 92 sup 69 short% 0 H 0 land 340
+8 588 gp 801 gs 611 ag 76 mat 117 sup 70 short% 0 H 0 land 340
+9 621 gp 213 gs 566 ag 115 mat 174 sup 71 short% 0 H 0 land 340
+10 657 gp 3285 gs 1240 ag 131 mat 202 sup 72 short% 0 H 4617 land 340
+11 696 gp 2563 gs 1176 ag 172 mat 261 sup 73 short% 0 H 0 land 420

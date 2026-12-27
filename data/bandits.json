@@ -1,0 +1,128 @@
+{
+  "_meta": {
+    "schema": "schema/bandits.schema.json",
+    "source": "yuan-npc-blueprint.md §5–§6, AUDIT A-27, A-28"
+  },
+  "types": [
+    {
+      "id": "hungry_peasants",
+      "th": "ชาวนาอดอยาก",
+      "zh": "饑民",
+      "prob": 0.3,
+      "force_mul": 0.8,
+      "grain_loss": 0.3,
+      "silver_loss": 0.05,
+      "approval_delta": -4,
+      "star": true,
+      "src": "NPC§5.1",
+      "text_key_win": "RAID_HUNGRY_WIN",
+      "text_key_lose": "RAID_HUNGRY_LOSE",
+      "pre_battle_option": { "requires_watchtower": 1, "royal_grain_cost": 40, "civilians_gain": 10, "src": "NPC§5.2" },
+      "chief_skill": "supply",
+      "battle": { "tactics": [70, 20, 10], "comp": [95, 5, 0], "morale": 45, "quality": 0.7, "src": "NPC§5.4" }
+    },
+    {
+      "id": "forest_bandits",
+      "th": "โจรป่า",
+      "zh": "山賊",
+      "prob": 0.3,
+      "force_mul": 1.0,
+      "grain_loss": 0.25,
+      "silver_loss": 0.2,
+      "approval_delta": -4,
+      "star": true,
+      "src": "NPC§5.1",
+      "text_key_win": "RAID_FOREST_WIN",
+      "text_key_lose": "RAID_FOREST_LOSE",
+      "pre_battle_option": null,
+      "chief_skill": "defense",
+      "battle": { "tactics": [45, 20, 35], "comp": [70, 30, 0], "morale": 55, "quality": 0.7, "src": "NPC§5.4" }
+    },
+    {
+      "id": "deserters",
+      "th": "ทหารหนีทัพ",
+      "zh": "逃兵",
+      "prob": 0.2,
+      "force_mul": 1.25,
+      "grain_loss": 0.2,
+      "silver_loss": 0.3,
+      "approval_delta": -4,
+      "star": true,
+      "src": "NPC§5.1",
+      "text_key_win": "RAID_DESERT_WIN",
+      "text_key_lose": "RAID_DESERT_LOSE",
+      "pre_battle_option": { "requires_watchtower": 1, "silver_cost": 40, "soldiers_gain": 8, "loyalty_delta": -3, "src": "NPC§5.2" },
+      "chief_skill": "training",
+      "battle": { "tactics": [30, 45, 25], "comp": [65, 30, 5], "morale": 50, "quality": 0.7, "src": "NPC§5.4" }
+    },
+    {
+      "id": "raider_mobile",
+      "th": "โจรขี่ม้า / โจรน้ำ",
+      "zh": "馬賊/水賊",
+      "prob": 0.1,
+      "force_mul": 1.1,
+      "grain_loss": 0.25,
+      "silver_loss": 0.35,
+      "approval_delta": -4,
+      "star": true,
+      "src": "NPC§5.1",
+      "variants": {
+        "horse": {
+          "th": "โจรขี่ม้า",
+          "zh": "馬賊",
+          "regions": ["north", "central_plains", "northwest"],
+          "text_key_win": "RAID_HORSE_WIN",
+          "text_key_lose": "RAID_HORSE_LOSE",
+          "chief_skill": "cavalry",
+          "battle": { "tactics": [75, 5, 20], "comp": [20, 20, 60], "morale": 60, "quality": 0.7, "src": "NPC§5.4" }
+        },
+        "water": {
+          "th": "โจรน้ำ",
+          "zh": "水賊",
+          "regions": ["jiangnan", "mid_yangtze", "southeast_coast", "sichuan_yunnan"],
+          "text_key_win": "RAID_WATER_WIN",
+          "text_key_lose": "RAID_WATER_LOSE",
+          "chief_skill": "naval",
+          "battle": { "tactics": [40, 15, 45], "comp": [60, 40, 0], "morale": 55, "quality": 0.7, "src": "NPC§5.4" }
+        }
+      },
+      "pre_battle_option": { "requires_watchtower": 1, "requires_wall": 1, "royal_grain_loss": 0.1, "src": "NPC§5.2" }
+    },
+    {
+      "id": "salt_smugglers",
+      "th": "พ่อค้าเกลือเถื่อน",
+      "zh": "鹽梟",
+      "prob": 0.1,
+      "force_mul": 1.15,
+      "grain_loss": 0.2,
+      "silver_loss": 0.3,
+      "approval_delta": -4,
+      "star": true,
+      "src": "NPC§5.1",
+      "text_key_win": "RAID_SALT_WIN",
+      "text_key_lose": "RAID_SALT_LOSE",
+      "pre_battle_option": { "requires_watchtower": 1, "silver_cost": 30, "approval_delta": 2, "loyalty_delta": -4, "src": "NPC§5.2" },
+      "chief_skill": "supply",
+      "battle": { "tactics": [25, 40, 35], "comp": [75, 25, 0], "morale": 60, "quality": 0.7, "retreat_at_loss": 0.1, "src": "NPC§5.4" }
+    }
+  ],
+  "chief_rules": {
+    "spawn_on_defend_chance": 0.2,
+    "execute_prestige": 2,
+    "release_approval": 1,
+    "release_return_chance": 0.25,
+    "release_return_force_mul": 1.2,
+    "recruit_base_chance": 0.2,
+    "recruit_prestige_mul": 0.02,
+    "recruit_cap": 0.8,
+    "phase2_fallback_soldiers": 10,
+    "src": "NPC§5.3",
+    "assumed": "A-23"
+  },
+  "mook_sprite_tiers": [
+    { "below": 100, "sprites": 8 },
+    { "below": 1000, "sprites": 14 },
+    { "below": 10000, "sprites": 20 },
+    { "below": null, "sprites": 27 }
+  ]
+}

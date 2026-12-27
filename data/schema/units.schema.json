@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "units", "siege_equipment", "ships"],
+  "properties": {
+    "units": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "th", "tier", "unit_class", "silver", "weapons", "upkeep", "power", "counts_in_cap", "src"],
+        "properties": {
+          "id": { "type": "string" },
+          "tier": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "unit_class": { "enum": ["infantry", "ranged", "cavalry"] },
+          "silver": { "type": "number", "minimum": 0 },
+          "weapons": { "type": "number", "minimum": 0 },
+          "upkeep": { "type": "number", "minimum": 0 },
+          "power": { "type": "number", "minimum": 0.1 }
+        }
+      }
+    }
+  }
+}

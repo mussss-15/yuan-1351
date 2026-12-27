@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "ethnicities", "occupations", "titles", "court_ranks", "decrees", "general_ranks", "general_rank_probs_by_prestige", "general_skills", "general_archetypes", "general_flaws", "general_ethnicity_weights"],
+  "properties": {
+    "ethnicities": { "type": "array", "minItems": 4, "maxItems": 4 },
+    "occupations": { "type": "array", "minItems": 4, "maxItems": 4 },
+    "titles": { "type": "array", "minItems": 8, "maxItems": 8 },
+    "court_ranks": { "type": "array", "minItems": 5, "maxItems": 5 },
+    "decrees": { "type": "array", "minItems": 5, "maxItems": 5 },
+    "general_ranks": { "type": "array", "minItems": 4, "maxItems": 4 },
+    "general_skills": { "type": "array", "minItems": 8, "maxItems": 8 },
+    "general_archetypes": { "type": "array", "minItems": 6, "maxItems": 6 },
+    "general_flaws": { "type": "array", "minItems": 8, "maxItems": 8 }
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "_meta": {
+    "schema": "schema/local_map_template.schema.json",
+    "source": "yuan-blueprint.md §11, docs/text/localmap.json, docs/text/yuan-phase2-3.md, AUDIT A-52"
+  },
+  "viewBox": [390, 516],
+  "defender_quality": {
+    "village": 0.5,
+    "bandit": 0.7,
+    "stronghold": 0.9,
+    "market": 0.9,
+    "resource": 0.5,
+    "district_office": 1.0
+  },
+  "nodes": [
+    { "id": 1, "kind": "home", "role_th": "หมู่บ้านเรา", "pop": 400, "defense": null, "wall": 0, "x": 172, "y": 398, "neighbors": [2, 3, 5], "reward": { "kind": "base" }, "src": "BP§11" },
+    { "id": 2, "kind": "village", "role_th": "หมู่บ้าน ก", "pop": 300, "defense": 10, "wall": 0, "x": 66, "y": 350, "neighbors": [1, 4, 5], "persuade": { "prestige": 8, "approval": 55 }, "reward": { "civilians": 300 }, "src": "BP§11" },
+    { "id": 3, "kind": "village", "role_th": "หมู่บ้าน ข", "pop": 450, "defense": 20, "wall": 0, "x": 252, "y": 322, "neighbors": [1, 6, 8], "persuade": { "prestige": 14, "approval": 55 }, "reward": { "civilians": 450, "land_bonus_pct": 0.15 }, "src": "BP§11" },
+    { "id": 4, "kind": "village", "role_th": "หมู่บ้าน ค", "pop": 600, "defense": 40, "wall": 1, "x": 62, "y": 212, "neighbors": [2, 7, 8], "persuade": { "prestige": 20, "approval": 55 }, "reward": { "civilians": 600 }, "src": "BP§11" },
+    { "id": 5, "kind": "bandit", "role_th": "รังโจรเล็ก", "pop": 0, "defense": 40, "wall": 1, "x": 84, "y": 466, "neighbors": [1, 2, 9], "reward": { "prestige": 4, "silver": 60, "raid_chance_mul": 0.7 }, "src": "BP§11" },
+    { "id": 6, "kind": "bandit", "role_th": "รังโจรใหญ่", "pop": 0, "defense": 150, "wall": 1, "x": 336, "y": 268, "neighbors": [3, 9, 10], "reward": { "prestige": 8, "silver": 250, "weapons": 60, "raid_chance_mul": 0.5 }, "src": "BP§11" },
+    { "id": 7, "kind": "stronghold", "role_th": "ป้อมเจ้าถิ่น", "pop": 1200, "defense": 150, "wall": 2, "x": 96, "y": 82, "neighbors": [4, 8, 10], "persuade": { "prestige": 30 }, "reward": { "civilians": 1200, "general": 1, "phase2_fallback_soldiers": 10 }, "assumed": "A-23", "src": "BP§11" },
+    { "id": 8, "kind": "market", "role_th": "ตลาดกลาง", "pop": 2000, "defense": 80, "wall": 1, "x": 196, "y": 194, "neighbors": [3, 4, 7, 10], "persuade": { "prestige": 25, "or_silver_x_civilians": 0.25 }, "reward": { "civilians": 2000, "trade_value_bonus": 0.25 }, "src": "BP§11" },
+    { "id": 9, "kind": "resource", "role_th": "แหล่งทรัพยากร", "pop": 200, "defense": 30, "wall": 0, "x": 312, "y": 462, "neighbors": [5, 6], "reward": { "civilians": 200, "resource_bonus": 0.5 }, "src": "BP§11" },
+    { "id": 10, "kind": "district_office", "role_th": "ที่ว่าการอำเภอ", "pop": 8000, "defense": 350, "wall": 2, "x": 292, "y": 74, "neighbors": [6, 7, 8], "reward": { "civilians": 8000, "stage3_key": true }, "src": "BP§11" }
+  ],
+  "edges": [[1, 2], [1, 3], [1, 5], [2, 4], [2, 5], [3, 6], [3, 8], [4, 7], [4, 8], [5, 9], [6, 9], [6, 10], [7, 8], [7, 10], [8, 10]],
+  "regional_variants": {
+    "central_plains": {
+      "assumed": "A-52",
+      "resource_good": "iron",
+      "nodes": {
+        "1": { "th": "หลี่เจีย", "zh": "李家村", "terrain": "plain" },
+        "2": { "th": "ซิ่งฮวา", "zh": "杏花村", "terrain": "plain" },
+        "3": { "th": "ไป๋หลิ่ว", "zh": "白柳村", "terrain": "plain" },
+        "4": { "th": "หวงถู่", "zh": "黃土寨", "terrain": "hill" },
+        "5": { "th": "เนินอีกา", "zh": "烏鴉坡", "terrain": "hill" },
+        "6": { "th": "ผาเสือดำ", "zh": "黑虎崖", "terrain": "hill" },
+        "7": { "th": "ป้อมตระกูลเมิ่ง", "zh": "孟家堡", "terrain": "plain" },
+        "8": { "th": "สี่แยก", "zh": "十字市", "terrain": "plain" },
+        "9": { "th": "บ่อเหล็ก", "zh": "鐵坑", "terrain": "hill" },
+        "10": { "th": "ผิงอัน", "zh": "平安縣", "terrain": "plain" }
+      }
+    },
+    "jiangnan": {
+      "assumed": "A-52",
+      "resource_good": "silk",
+      "nodes": {
+        "1": { "th": "เหลียนถัง", "zh": "蓮塘村", "terrain": "river_basin" },
+        "2": { "th": "เต้าเซียง", "zh": "稻香村", "terrain": "river_basin" },
+        "3": { "th": "หยางหลิ่ววาน", "zh": "楊柳灣", "terrain": "river_basin" },
+        "4": { "th": "สือเฉียว", "zh": "石橋鎮", "terrain": "plain" },
+        "5": { "th": "ดงกก", "zh": "蘆葦蕩", "terrain": "river_basin" },
+        "6": { "th": "บึงน้ำดำ", "zh": "黑水蕩", "terrain": "river_basin" },
+        "7": { "th": "ตระกูลเสิ่น", "zh": "沈家莊", "terrain": "river_basin" },
+        "8": { "th": "สองแม่น้ำ", "zh": "雙河市", "terrain": "river_basin" },
+        "9": { "th": "สวนหม่อน", "zh": "桑園", "terrain": "plain" },
+        "10": { "th": "เจียเหอ", "zh": "嘉和縣", "terrain": "river_basin" }
+      }
+    },
+    "mid_yangtze": {
+      "assumed": "A-52",
+      "resource_good": "tea",
+      "nodes": {
+        "1": { "th": "จู๋ซี", "zh": "竹溪村", "terrain": "river_basin" },
+        "2": { "th": "ชิงซาน", "zh": "青山村", "terrain": "hill" },
+        "3": { "th": "อวี๋เหลียง", "zh": "魚梁村", "terrain": "river_basin" },
+        "4": { "th": "เฟิงหลิน", "zh": "楓林寨", "terrain": "hill" },
+        "5": { "th": "หาดเป็ดป่า", "zh": "野鴨灘", "terrain": "river_basin" },
+        "6": { "th": "สันมังกรขด", "zh": "龍盤嶺", "terrain": "mountain" },
+        "7": { "th": "ตระกูลโจว", "zh": "周家寨", "terrain": "hill" },
+        "8": { "th": "ท่าข้าม", "zh": "渡口市", "terrain": "river_basin" },
+        "9": { "th": "เขาชา", "zh": "茶山", "terrain": "hill" },
+        "10": { "th": "ชิงเจียง", "zh": "清江縣", "terrain": "river_basin" }
+      }
+    },
+    "southeast_coast": {
+      "assumed": "A-52",
+      "resource_good": "salt",
+      "nodes": {
+        "1": { "th": "ว่างไห่", "zh": "望海村", "terrain": "coast" },
+        "2": { "th": "ซาเหว่ย", "zh": "沙尾村", "terrain": "coast" },
+        "3": { "th": "หรงซู่", "zh": "榕樹村", "terrain": "plain" },
+        "4": { "th": "สืออู", "zh": "石屋寨", "terrain": "hill" },
+        "5": { "th": "โขดปู", "zh": "蟹礁", "terrain": "coast" },
+        "6": { "th": "อ่าวฉลามดำ", "zh": "黑鯊灣", "terrain": "coast" },
+        "7": { "th": "ตระกูลหลิน", "zh": "林家堡", "terrain": "hill" },
+        "8": { "th": "ท่าเรือ", "zh": "港口市", "terrain": "coast" },
+        "9": { "th": "นาเกลือ", "zh": "鹽場", "terrain": "coast" },
+        "10": { "th": "ไห่หนิง", "zh": "海寧縣", "terrain": "coast" }
+      }
+    },
+    "north": {
+      "assumed": "A-52",
+      "resource_good": "iron",
+      "nodes": {
+        "1": { "th": "จ้าวเจีย", "zh": "趙家屯", "terrain": "plain" },
+        "2": { "th": "จ่าวซู่", "zh": "棗樹村", "terrain": "plain" },
+        "3": { "th": "เป่ยพัว", "zh": "北坡村", "terrain": "hill" },
+        "4": { "th": "หานเฉวียน", "zh": "寒泉寨", "terrain": "hill" },
+        "5": { "th": "ห้วยหมาป่า", "zh": "狼溝", "terrain": "hill" },
+        "6": { "th": "สันหิมะ", "zh": "雪嶺寨", "terrain": "mountain" },
+        "7": { "th": "ตระกูลหาน", "zh": "韓家堡", "terrain": "hill" },
+        "8": { "th": "ปากสถานีม้า", "zh": "驛口市", "terrain": "plain" },
+        "9": { "th": "เขาเหล็ก", "zh": "鐵山", "terrain": "mountain" },
+        "10": { "th": "หย่งติ้ง", "zh": "永定縣", "terrain": "plain" }
+      }
+    },
+    "northwest": {
+      "assumed": "A-52",
+      "resource_good": "horses",
+      "nodes": {
+        "1": { "th": "หม่าหลัน", "zh": "馬蘭村", "terrain": "plain" },
+        "2": { "th": "หวงหยาง", "zh": "黃羊村", "terrain": "plain" },
+        "3": { "th": "ซาจิ่ง", "zh": "沙井村", "terrain": "plain" },
+        "4": { "th": "ถู่โหลว", "zh": "土樓寨", "terrain": "hill" },
+        "5": { "th": "ช่องลม", "zh": "風口", "terrain": "hill" },
+        "6": { "th": "ผาแร้ง", "zh": "禿鷲崖", "terrain": "mountain" },
+        "7": { "th": "ตระกูลหยาง", "zh": "楊家堡", "terrain": "hill" },
+        "8": { "th": "ตลาดชาแลกม้า", "zh": "茶馬市", "terrain": "plain" },
+        "9": { "th": "ทุ่งเลี้ยงม้า", "zh": "牧馬場", "terrain": "plain" },
+        "10": { "th": "หล่งอัน", "zh": "隴安縣", "terrain": "hill" }
+      }
+    },
+    "sichuan_yunnan": {
+      "assumed": "A-52",
+      "resource_good": "salt",
+      "nodes": {
+        "1": { "th": "อวิ๋นติ่ง", "zh": "雲頂村", "terrain": "hill" },
+        "2": { "th": "ทีเถียน", "zh": "梯田村", "terrain": "hill" },
+        "3": { "th": "ปาเจียว", "zh": "芭蕉村", "terrain": "river_basin" },
+        "4": { "th": "สะพานแขวน", "zh": "懸橋寨", "terrain": "mountain" },
+        "5": { "th": "ผาลิง", "zh": "猴子嶺", "terrain": "mountain" },
+        "6": { "th": "ผาขาด", "zh": "斷崖寨", "terrain": "mountain" },
+        "7": { "th": "ตระกูลหลัว", "zh": "羅家堡", "terrain": "mountain" },
+        "8": { "th": "ตลาดของป่า", "zh": "山貨市", "terrain": "hill" },
+        "9": { "th": "บ่อเกลือ", "zh": "鹽井", "terrain": "hill" },
+        "10": { "th": "หนิงหย่วน", "zh": "寧遠縣", "terrain": "hill" }
+      }
+    }
+  }
+}

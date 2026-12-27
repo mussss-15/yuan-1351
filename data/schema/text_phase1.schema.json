@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "village_head_grain", "omen", "raid", "defeat", "chronicle", "ui"],
+  "properties": {
+    "village_head_grain": { "type": "array", "minItems": 4 },
+    "omen": {
+      "type": "object",
+      "required": ["good", "unclear", "bad"]
+    },
+    "raid": { "type": "object" },
+    "defeat": { "type": "object" },
+    "chronicle": { "type": "object" },
+    "ui": { "type": "object" }
+  }
+}

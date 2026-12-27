@@ -1,0 +1,5 @@
+BP table (Y T U Z S): 1358 13 8 5 5 6 | 1364 6 8 6 5 4 | 1370 4 7 8 4 3
+original           1358 12.7 8.4 4.7 4.7 5.9 | 1364 5.8 7.7 6.4 4.9 3.9 | 1370 3.8 7.3 8.0 4.4 3.4 | max non-Yuan AI 15 | runs non-Yuan>32: 0 | max Yuan 42
+send_by_cities     1358 9.5 9.3 5.7 7.6 5.6 | 1364 3.4 9.0 11.9 8.9 2.2 | 1370 1.2 9.0 15.4 7.6 2.4 | max non-Yuan AI 29 | runs non-Yuan>32: 0 | max Yuan 42
+yuan_thr_012       1358 11.1 8.9 4.4 4.1 8.8 | 1364 4.8 8.0 6.8 4.4 6.6 | 1370 3.2 7.4 7.9 4.2 6.9 | max non-Yuan AI 17 | runs non-Yuan>32: 0 | max Yuan 42
+zhu_attacks_early  1358 12.7 8.5 4.7 4.6 5.9 | 1364 6.0 7.8 6.4 5.0 3.9 | 1370 3.9 7.3 8.1 4.4 3.4 | max non-Yuan AI 18 | runs non-Yuan>32: 0 | max Yuan 42

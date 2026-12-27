@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "factions", "ai_exam_targets", "historical_people"],
+  "properties": {
+    "factions": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "th", "flag", "start_army_k", "quality", "tactics", "comp", "star", "src"]
+      }
+    },
+    "historical_people": {
+      "type": "array",
+      "minItems": 21,
+      "maxItems": 21
+    }
+  }
+}

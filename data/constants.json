@@ -1,0 +1,649 @@
+{
+  "_meta": {
+    "schema": "schema/constants.schema.json",
+    "source": "yuan-blueprint.md",
+    "legend": "v=ค่า, star=true คือ ★ ห้ามแก้ (ล็อกใน star.lock.json), src=หมวดต้นทาง (BP=blueprint NPC=npc), assumed=รหัสใน AUDIT_DECISIONS.md"
+  },
+  "time": {
+    "start_year": {"v": 1351, "star": false, "src": "BP§1"},
+    "end_year": {"v": 1370, "star": false, "src": "BP§1"},
+    "seasons": {"v": ["spring", "summer", "autumn", "winter"], "star": false, "src": "BP§1"},
+    "total_seasons": {"v": 80, "star": false, "src": "BP§1"},
+    "elapsed_rule": {
+      "v": "elapsed = (year-1351)*4 + season_index",
+      "star": false,
+      "src": "BP§11/NPC§10.5",
+      "note": "ใบไม้ผลิ 1351 = 0 ผ่านไปแล้ว / ฤดูที่ 7 (ใบไม้ร่วง 1352) = 6"
+    },
+    "after_year_is_inclusive": {"v": true, "star": false, "src": "BP§15.1", "assumed": "A-31", "note": "\"หลัง ค.ศ. Y\" ในตารางขั้ว = year >= Y"}
+  },
+  "commands": {
+    "per_stage": {"v": {"1": 3, "2": 4, "3": 4, "4": 5, "5": 5, "6": 5}, "star": false, "src": "BP§4"},
+    "advisor_bonus": {"v": 1, "star": false, "src": "BP§4"},
+    "cap": {"v": 6, "star": false, "src": "BP§4"},
+    "first_attack_free_from_stage": {"v": 4, "star": false, "src": "BP§4"},
+    "unused_approval_each": {"v": 1, "star": false, "src": "BP§4"},
+    "unused_approval_max": {"v": 2, "star": false, "src": "BP§4"},
+    "attacks_per_army_per_season": {"v": 1, "star": false, "src": "BP§4"},
+    "free_local_trades_per_season": {"v": 1, "star": false, "src": "BP§4"},
+    "free": {
+      "v": ["set_labor", "set_relief_policy", "set_decree", "move_army_own_land", "assign_general", "view_info", "local_trade_first"],
+      "star": false,
+      "src": "BP§4"
+    },
+    "cost_one": {
+      "v": [
+        "build",
+        "clear_land",
+        "local_trade_extra",
+        "send_caravan",
+        "recruit",
+        "upgrade_units",
+        "train",
+        "bandit_sweep",
+        "attack",
+        "begin_siege",
+        "petition",
+        "send_envoy",
+        "claim_city",
+        "spy",
+        "hire_general",
+        "goodwill_grain",
+        "emergency_levy"
+      ],
+      "star": false,
+      "src": "BP§4"
+    },
+    "clear_land": {"v": {"silver_x_k": 30, "materials_x_k": 40, "land_x_civilians": 0.2, "usable": "next_spring"}, "star": true, "src": "BP§4"},
+    "goodwill_grain": {"v": {"royal_grain_x_civilians": 0.15, "approval": 5, "max_per_year": 2}, "star": false, "src": "BP§4"},
+    "emergency_levy": {"v": {"silver_x_civilians": 0.1, "or_civ_grain_x_civilians": 0.2, "approval": -12, "cooldown_seasons": 4}, "star": false, "src": "BP§4"},
+    "bandit_sweep": {"v": {"raid_chance_mul": 0.5, "duration_seasons": 4, "prestige": 2}, "star": false, "src": "BP§4"},
+    "k_divisor": {"v": 500, "star": false, "src": "BP§4"},
+    "k_min": {"v": 1, "star": false, "src": "BP§4"}
+  },
+  "population": {
+    "workforce_ratio": {"v": 0.55, "star": true, "src": "BP§5", "note": "W = 0.55*(P+S) - S"},
+    "standing_army_free_ratio": {"v": 0.05, "star": false, "src": "BP§5"},
+    "standing_army_hard_cap": {"v": 0.1, "star": false, "src": "BP§5"},
+    "over_free_approval_per_pct": {"v": -1, "star": false, "src": "BP§5", "assumed": "A-15", "note": "คิดเศษด้วย เช่น 7.5% = -2.5"},
+    "over_free_recruit_cost_mul": {"v": 1.5, "star": false, "src": "BP§5"},
+    "militia_ratio": {"v": 0.1, "star": false, "src": "BP§5"},
+    "militia_power": {"v": 0.35, "star": false, "src": "BP§5", "note": "ใช้เฉพาะรบ 2 จังหวะ ไม่ใช้ในสูตรลัดโจรปล้น"},
+    "guard_worker_as_militia": {"v": 0.15, "star": false, "src": "BP§5", "note": "ใช้เฉพาะรบ 2 จังหวะ"},
+    "city_garrison_ratio": {"v": 0.01, "star": false, "src": "BP§5"},
+    "birth_rate": {"v": 0.005, "star": true, "src": "BP§5"},
+    "migration_rate_stage_1_3": {"v": 0.1, "star": true, "src": "BP§5"},
+    "migration_rate_stage_4_up": {"v": 0.01, "star": true, "src": "BP§5"},
+    "migration_approval_floor": {"v": 40, "star": true, "src": "BP§5"},
+    "migration_approval_span": {"v": 60, "star": true, "src": "BP§5"},
+    "famine_death_x_f": {"v": 0.35, "star": true, "src": "BP§5"},
+    "famine_flee_x_f": {"v": 0.3, "star": true, "src": "BP§5"},
+    "low_approval_threshold": {"v": 25, "star": true, "src": "BP§5"},
+    "low_approval_flee": {"v": 0.04, "star": true, "src": "BP§5"}
+  },
+  "labor": {
+    "sectors": {"v": ["farming", "forestry_mining", "crafts", "trade", "construction"], "star": false, "src": "BP§5"},
+    "materials_per_worker": {"v": 0.8, "star": true, "src": "BP§5"},
+    "iron_per_worker": {"v": 0.35, "star": false, "src": "BP§5"},
+    "mining_modes": {"v": [[100, 0], [50, 50], [0, 100]], "star": false, "src": "BP§5", "note": "[วัสดุ%, เหล็ก%]"},
+    "weapons_per_crafter": {"v": 0.5, "star": false, "src": "BP§5"},
+    "iron_per_crafter_weapons": {"v": 0.5, "star": false, "src": "BP§5"},
+    "general_work_silver": {"v": 0.5, "star": true, "src": "BP§5"},
+    "trade_value_per_worker": {"v": 4, "star": true, "src": "BP§5"},
+    "construction_points_per_worker": {"v": 1, "star": false, "src": "BP§5"},
+    "presets": {
+      "v": {"spring_sow": [70, 10, 5, 10, 5], "summer": [35, 23, 10, 22, 10], "harvest": [70, 10, 5, 10, 5], "winter": [0, 35, 15, 35, 15]},
+      "star": true,
+      "src": "BP§5",
+      "note": "ลำดับตาม sectors"
+    },
+    "preset_war": {"v": [50, 15, 20, 5, 10], "star": false, "src": "BP§5"},
+    "corvee_ratio": {"v": 0.1, "star": false, "src": "BP§5"},
+    "omen_accuracy": {"v": 0.7, "star": false, "src": "BP§5"},
+    "omen_model": {
+      "v": {
+        "signals": ["good", "unclear", "bad"],
+        "true_map": {"good": "good", "normal": "unclear", "bad": "bad", "disaster": "bad"},
+        "miss": "uniform_other_two"
+      },
+      "star": false,
+      "src": "BP§5",
+      "assumed": "A-14"
+    }
+  },
+  "approval": {
+    "grain_tax_effect": {"v": {"0": 2, "10": 1, "20": 0, "30": -1.5, "45": -4}, "star": true, "src": "BP§5"},
+    "fed_bonus": {"v": 2, "star": true, "src": "BP§5"},
+    "shortage_x_f": {"v": -25, "star": true, "src": "BP§5"},
+    "pull_center": {"v": 50, "star": true, "src": "BP§5"},
+    "pull_rate": {"v": 0.05, "star": true, "src": "BP§5"},
+    "riot": {"v": {"at": 0, "rebels_x_civilians": 0.08, "power_each": 0.6}, "star": false, "src": "BP§24", "note": "เฟส 1 ตัดสินด้วยสูตรลัด ดู A-17"},
+    "riot_phase1_shortcut": {"v": {"our_mul": 1.3, "rand": [0.8, 1.2], "win_civilians_loss": 0.04, "calm_seasons": 4}, "star": false, "src": "BP§24", "assumed": "A-17"}
+  },
+  "farming": {
+    "labor_need": {"v": {"spring": 1.0, "summer": 0.5, "autumn": 1.0, "winter": 0}, "star": false, "src": "BP§6", "note": "คูณ A (พื้นที่หว่าน)"},
+    "crops": {
+      "v": {"staple": {"th": "ข้าวหลัก", "zh": "稻", "yield": 16}, "hardy": {"th": "ธัญพืชทน", "zh": "粟", "yield": 14, "weather_loss_mul": 0.5}},
+      "star": true,
+      "src": "BP§6"
+    },
+    "cash_crop": {
+      "v": {"th": "พืชเงินสด", "zh": "桑", "yield": 6, "silver_per_plot": 4, "requires": {"building": "market", "level": 1}},
+      "star": false,
+      "src": "BP§6"
+    },
+    "weather": {
+      "v": {"good": {"p": 0.2, "mul": 1.15}, "normal": {"p": 0.5, "mul": 1.0}, "bad": {"p": 0.2, "mul": 0.8}, "disaster": {"p": 0.1, "mul": 0.55}},
+      "star": true,
+      "src": "BP§6"
+    },
+    "irrigation_yield_per_level": {"v": 0.1, "star": true, "src": "BP§6"},
+    "irrigation_loss_cut_per_level": {"v": 0.3, "star": true, "src": "BP§6"},
+    "irrigation_loss_cut_max": {"v": 0.75, "star": true, "src": "BP§6"},
+    "southern_regions": {"v": ["jiangnan", "mid_yangtze", "southeast_coast"], "star": false, "src": "BP§6"},
+    "southern_early_share": {"v": 0.2, "star": false, "src": "BP§6", "assumed": "A-13"},
+    "tool_iron_ratio": {"v": 0.02, "star": false, "src": "BP§6"},
+    "tool_shortage_yield": {"v": -0.1, "star": false, "src": "BP§6"},
+    "old_dam_1351": {
+      "v": {
+        "region": "central_plains",
+        "weather_mul": 0.8,
+        "repaired_mul": 0.92,
+        "silver": 25,
+        "materials": 35,
+        "seasons": 1,
+        "must_order_in": "spring_1351"
+      },
+      "star": false,
+      "src": "BP§21",
+      "assumed": "A-05",
+      "note": "ราคาและตัวคูณมาจากเอกสาร วิธีใช้คือ A-05"
+    }
+  },
+  "food": {
+    "civilian": {"v": 1.0, "star": true, "src": "BP§6"},
+    "civilian_winter": {"v": 1.1, "star": true, "src": "BP§6"},
+    "civilian_winter_north": {"v": 1.2, "star": true, "src": "BP§6", "note": "north และ northwest"},
+    "soldier_home": {"v": 1.5, "star": true, "src": "BP§6"},
+    "soldier_campaign": {"v": 2.5, "star": true, "src": "BP§6"},
+    "fish_as_grain": {"v": 0.8, "star": true, "src": "BP§6"},
+    "relief_policies": {
+      "v": {
+        "none": {"th": "ไม่แจก", "extra_approval_if_royal_left": -3},
+        "fill": {"th": "อุดส่วนขาด", "default": true},
+        "feast": {"th": "แจกเกินอิ่ม", "royal_grain_x_civilians": 0.25, "approval": 3, "migration_mul": 1.3},
+        "ration75": {"th": "ปันส่วน 75%", "consume": 0.75, "workforce_mul": 0.85, "approval": -4}
+      },
+      "star": false,
+      "src": "BP§6"
+    }
+  },
+  "treasury": {
+    "grain_tax_rates": {"v": [0, 10, 20, 30, 45], "star": false, "src": "BP§7"},
+    "grain_tax_default": {"v": 20, "star": false, "src": "BP§7", "assumed": "A-16"},
+    "emergency_waiver_approval": {"v": 6, "star": false, "src": "BP§7"},
+    "trade_tax": {
+      "v": {
+        "5": {"volume": 1.2, "buy_price": 0.95},
+        "20": {"volume": 0.75, "note": "คาราวานต่างถิ่นลดลง (ไม่มีตัวเลข)"},
+        "35": {"volume": 0.45, "approval": -1}
+      },
+      "star": false,
+      "src": "BP§7"
+    },
+    "trade_tax_standard": {"v": {"rate": 10, "volume": 1.0}, "star": true, "src": "BP§7"},
+    "trade_tax_default": {"v": 10, "star": false, "src": "BP§7", "assumed": "A-16"},
+    "granary_cap_base": {"v": 1.5, "star": true, "src": "BP§7"},
+    "granary_cap_per_level": {"v": 2.25, "star": true, "src": "BP§7"},
+    "overflow_loss": {"v": 0.5, "star": true, "src": "BP§7"},
+    "overflow_before_spoil": {"v": true, "star": false, "src": "BP§7", "assumed": "A-54"},
+    "first_year_tax_editable_spring": {"v": true, "star": false, "src": "BP§7", "assumed": "A-55"},
+    "royal_spoil": {"v": 0.03, "star": true, "src": "BP§7"},
+    "royal_spoil_cut_per_level": {"v": 0.005, "star": true, "src": "BP§7"},
+    "civ_spoil": {"v": 0, "star": true, "src": "BP§7"},
+    "quota_rate": {"v": 0.2, "star": true, "src": "BP§7"},
+    "quota_rate_late": {"v": {"1355": 0.25, "1360": 0.3}, "star": false, "src": "BP§7"},
+    "quota_base": {"v": ["this_year_grain_tax", "trade_tax_last_4_seasons"], "star": false, "src": "BP§7"},
+    "quota_phase1_lock": {"v": "full", "star": false, "src": "BP§7", "assumed": "A-46"},
+    "quota_choices": {
+      "v": {
+        "over": {"th": "ส่งเกิน 1.5 เท่า", "mul": 1.5, "loyalty": 8, "merit": 10},
+        "full": {"th": "ส่งครบ", "mul": 1, "loyalty": 4, "merit": 6},
+        "half": {"th": "ส่งครึ่ง", "mul": 0.5, "loyalty": -6, "merit": 0},
+        "none": {"th": "ไม่ส่ง", "mul": 0, "loyalty": -18, "merit": 0, "counts_as_default": true}
+      },
+      "star": false,
+      "src": "BP§7"
+    },
+    "unpaid_desert": {"v": 0.3, "star": true, "src": "BP§7"},
+    "unpaid_approval": {"v": -2, "star": false, "src": "BP§7"},
+    "unpaid_discipline": {"v": -15, "star": false, "src": "BP§7"},
+    "unpaid_once_per_season": {"v": true, "star": false, "src": "BP§7", "assumed": "A-37"},
+    "general_unpaid_quit_seasons": {"v": 2, "star": false, "src": "BP§7"},
+    "banknote_value": {
+      "v": {"1351": 0.8, "1352": 0.65, "1353": 0.45, "1354": 0.25, "1355": 0.25, "1356": 0.1, "1357": 0.1, "1358": 0.1, "1359": 0},
+      "star": false,
+      "src": "BP§7",
+      "note": "1359 เป็นต้นไป = 0"
+    },
+    "court_reward_banknote_share": {"v": 0.5, "star": false, "src": "BP§7"}
+  },
+  "market": {
+    "grain_base_price": {"v": 0.5, "star": true, "src": "BP§8"},
+    "base_price": {
+      "v": {"materials": 0.6, "iron": 1.5, "weapons": 4, "silk": 8, "salt": 3, "tea": 4, "dried_fish": 0.45, "horses": 15},
+      "star": false,
+      "src": "BP§8"
+    },
+    "grain_season_mul": {"v": {"autumn": 0.8, "winter": 1.0, "spring": 1.2, "summer": 1.35}, "star": true, "src": "BP§8"},
+    "random_range": {"v": [0.92, 1.08], "star": false, "src": "BP§8"},
+    "war_mul": {"v": {"grain": 1.4, "salt": 1.4, "iron": 1.5, "weapons": 1.5, "decay_per_season": 0.1}, "star": false, "src": "BP§8"},
+    "depth_x_civilians": {"v": 0.15, "star": false, "src": "BP§8"},
+    "depth_step_penalty": {"v": 0.15, "star": false, "src": "BP§8"},
+    "depth_per_market_level": {"v": 0.5, "star": false, "src": "BP§8"},
+    "spread": {"v": 0.1, "star": false, "src": "BP§8"},
+    "spread_split": {"v": {"buy": 1.05, "sell": 0.95}, "star": false, "src": "BP§8", "assumed": "A-12"},
+    "scarcity_buy_cap_x_civilians": {"v": 0.1, "star": false, "src": "BP§8"},
+    "region_mul": {
+      "v": {
+        "central_plains": {"grain": 0.95, "silk": 1.2, "salt": 1.2, "tea": 1.1, "dried_fish": 1.2, "horses": 1.1, "iron": 1.0},
+        "jiangnan": {"grain": 0.85, "silk": 0.7, "salt": 0.8, "tea": 0.9, "dried_fish": 0.9, "horses": 1.5, "iron": 1.2},
+        "mid_yangtze": {"grain": 0.9, "silk": 1.0, "salt": 1.2, "tea": 0.7, "dried_fish": 0.8, "horses": 1.4, "iron": 1.1},
+        "southeast_coast": {"grain": 1.2, "silk": 1.0, "salt": 0.7, "tea": 0.9, "dried_fish": 0.6, "horses": 1.5, "iron": 1.2},
+        "north": {"grain": 1.15, "silk": 1.5, "salt": 1.1, "tea": 1.4, "dried_fish": 1.3, "horses": 0.8, "iron": 0.7},
+        "northwest": {"grain": 1.3, "silk": 1.5, "salt": 1.3, "tea": 1.5, "dried_fish": 1.5, "horses": 0.6, "iron": 1.0},
+        "sichuan_yunnan": {"grain": 0.9, "silk": 1.1, "salt": 0.8, "tea": 0.9, "dried_fish": 1.2, "horses": 1.2, "iron": 1.0}
+      },
+      "star": false,
+      "src": "BP§8",
+      "note": "วัสดุและอาวุธไม่มีในตาราง = 1.0"
+    },
+    "local_goods": {
+      "v": {
+        "silk": {"regions": ["jiangnan"], "per_crafter": 0.15},
+        "salt": {"regions": ["southeast_coast", "jiangnan", "sichuan_yunnan"], "per_crafter": 0.4},
+        "tea": {"regions": ["mid_yangtze", "southeast_coast"], "per_crafter": 0.3},
+        "dried_fish": {"regions": ["southeast_coast", "mid_yangtze"], "per_crafter": 1.5},
+        "horses": {"regions": ["northwest", "north"], "per_crafter": 0.06}
+      },
+      "star": false,
+      "src": "BP§8"
+    },
+    "central_plains_perk": {"v": {"refugee_migration_mul": 1.3, "recruit_cost_mul": 0.8}, "star": false, "src": "BP§8"}
+  },
+  "caravan": {
+    "unlock_stage": {"v": 2, "star": false, "src": "BP§8"},
+    "capacity_x_civilians": {"v": 0.25, "star": false, "src": "BP§8"},
+    "travel_cost_per_region": {"v": 0.12, "star": false, "src": "BP§8"},
+    "travel_cost_water": {"v": 0.07, "star": false, "src": "BP§8"},
+    "seasons_adjacent": {"v": 1, "star": false, "src": "BP§8"},
+    "seasons_far": {"v": 2, "star": false, "src": "BP§8"},
+    "rob": {"v": {"base": 0.25, "war_zone": 0.15, "escorted": -0.2, "escort_min_x_civilians": 0.01, "floor": 0.05}, "star": false, "src": "BP§8"},
+    "rob_loss": {"v": [0.6, 1.0], "star": false, "src": "BP§8"},
+    "rob_escort_loss": {"v": 0.2, "star": false, "src": "BP§8"},
+    "groups_base": {"v": 1, "star": false, "src": "BP§8"},
+    "groups_max": {"v": 4, "star": false, "src": "BP§8"}
+  },
+  "building_rules": {
+    "cost_formula": {"v": "base * target_level * K", "star": false, "src": "BP§9"},
+    "labor_points": {"v": 20, "star": false, "src": "BP§9", "note": "แรงสะสมทั้งงาน = 20*K*ระดับ (A-11)"},
+    "max_level_abs": {"v": 5, "star": false, "src": "BP§9"},
+    "max_level_rule": {"v": "min(stage, 5, building.max_level)", "star": false, "src": "BP§9"},
+    "types_by_stage": {"v": {"1": 4, "2": 7, "3": 10, "4": 15, "5": 15, "6": 15}, "star": false, "src": "BP§9"},
+    "demolish_refund_materials": {"v": 0.4, "star": false, "src": "BP§9"},
+    "upkeep_of_silver_spent": {"v": 0.02, "star": false, "src": "BP§9"},
+    "captured_city_level": {"v": 1, "star": false, "src": "BP§9"},
+    "looted_city_level": {"v": 0, "star": false, "src": "BP§9"}
+  },
+  "stages": {
+    "list": {
+      "v": [
+        {"id": 1, "th": "หมู่บ้าน", "requires": {}},
+        {"id": 2, "th": "ป้อม", "requires": {"civilians": 1500, "buildings": {"wall": 1, "barracks": 1}}, "takes_seasons": 2},
+        {"id": 3, "th": "เมืองอำเภอ", "requires": {"holds_node": 10, "nodes_total": 6, "prestige": 20}},
+        {"id": 4, "th": "จังหวัด", "requires": {"holds_home_city": true, "prestige": 40}},
+        {"id": 5, "th": "แคว้น", "requires": {"cities": 8, "prestige": 65}},
+        {"id": 6, "th": "ชิงแผ่นดิน", "requires": {"cities": 20}}
+      ],
+      "star": false,
+      "src": "BP§10"
+    },
+    "typical": {
+      "v": {
+        "1": {"civilians": [400, 1500], "army": [20, 60], "years": [1, 2]},
+        "2": {"civilians": [1500, 5000], "army": [75, 400], "years": [2, 3]},
+        "3": {"civilians": [10000, 25000], "army": [600, 2000], "years": [4, 6]},
+        "4": {"civilians": [150000, 2000000], "army": [5000, 80000], "years": [6, 8]},
+        "5": {"civilians": [2000000, 5000000], "army": [80000, 200000], "years": [10, 12]},
+        "6": {"civilians": [5000000, null], "army": [200000, null], "years": [13, 18]}
+      },
+      "star": false,
+      "src": "BP§10",
+      "note": "ช่วงอ้างอิงสำหรับทดสอบ ไม่ใช่เงื่อนไข"
+    },
+    "home_city_open_gate": {"v": {"approval": 60, "prestige": 40, "garrison_mul": 0.7}, "star": false, "src": "BP§10"},
+    "to_stage4_army_cap_floor": {"v": 12000, "star": true, "src": "BP§10"},
+    "to_stage4_garrison_joins": {"v": 0.5, "star": false, "src": "BP§10"},
+    "to_stage4_claims": {"v": {"weakest_yuan_neighbours": 2, "claim_seasons": 8}, "star": true, "src": "BP§10"},
+    "overextend_from_cities": {"v": 8, "star": true, "src": "BP§10"},
+    "overextend_player": {"v": 0.025, "star": true, "src": "BP§10"},
+    "overextend_ai": {"v": 0.035, "star": true, "src": "BP§10"},
+    "overextend_max": {"v": 0.5, "star": true, "src": "BP§10"}
+  },
+  "start": {
+    "village": {
+      "v": {
+        "civilians": 400,
+        "soldiers": 20,
+        "civ_grain": 780,
+        "royal_grain": 150,
+        "silver": 120,
+        "materials": 80,
+        "iron": 20,
+        "weapons": 10,
+        "land": 260,
+        "prestige": 5,
+        "approval_base": 55
+      },
+      "star": true,
+      "src": "BP§13",
+      "note": "approval ใช้ค่าเชื้อชาติแทน ยกเว้นข้อสอบ 4 ใช้ 55"
+    },
+    "credibility": {"v": 60, "star": false, "src": "BP§16"},
+    "merit": {"v": 0, "star": false, "src": "BP§14", "assumed": "A-16"},
+    "discipline": {"v": 25, "star": false, "src": "BP§17", "assumed": "A-16"},
+    "phase1_premade": {
+      "v": {
+        "name_th": "หลินจื้อหย่วน",
+        "name_zh": "林志遠",
+        "surname": "林",
+        "banner": "林",
+        "gender": "male",
+        "ethnicity": "han_south",
+        "occupation": "ex_officer",
+        "region": "mid_yangtze",
+        "home_city": 21
+      },
+      "star": false,
+      "src": "NPC§2.1",
+      "assumed": "A-03"
+    }
+  },
+  "politics": {
+    "status": {
+      "v": {
+        "A": {"th": "ขุนนางหยวน", "to": ["B", "C", "D"]},
+        "B": {"th": "แข็งข้อเงียบ", "to": ["A", "C", "D"], "enter": {"loyalty_below": 30, "or_defaults_in_row": 2}, "back_to_A_loyalty": 45},
+        "C": {"th": "กบฏอิสระ", "to": ["D", "E"]},
+        "D": {"th": "กบฏในสังกัด", "to": ["C", "E"]},
+        "E": {"th": "สวามิภักดิ์ชั่วคราว", "to": ["C", "D", "A"], "to_A_loyalty": 60}
+      },
+      "star": false,
+      "src": "BP§14"
+    },
+    "suppression_force": {
+      "v": {"1": [60, 120], "2": [400, 800], "3": [2000, 4000], "arrives_in": 2, "win_prestige": 10, "win_pause_seasons": 6},
+      "star": false,
+      "src": "BP§14",
+      "note": "ขั้น 4+ ใช้กองทัพหยวนจริงบนแผนที่"
+    },
+    "merit_sources": {"v": {"small_den": 10, "big_den": 25, "edict_done": [15, 40], "rebel_city_taken": 60, "city_returned": 120}, "star": false, "src": "BP§14"},
+    "royal_army_request": {"v": {"per_year": 1, "chance": "loyalty% - 20", "after_1355_extra": -30, "size_x_our_army": 0.2, "seasons": 2}, "star": false, "src": "BP§14"},
+    "edict": {"v": {"supply_grain_x_civilians": 0.2, "done_loyalty": 5, "refuse_loyalty": -12, "defer_loyalty": -5}, "star": false, "src": "BP§14/§21"},
+    "rebel_perks": {
+      "v": {
+        "recruit_cost_mul": 0.8,
+        "recruit_speed_mul": 1.5,
+        "persuade_prestige_mul": 0.8,
+        "unrest_from_yuan_seasons": -1,
+        "prestige_per_season_after_1355": 1
+      },
+      "star": false,
+      "src": "BP§14"
+    },
+    "vassal": {"v": {"income_share": 0.15, "reinforce_x_our_army": 0.1, "leave_credibility": -15, "ex_lord_hostile_seasons": 8}, "star": false, "src": "BP§14"},
+    "betray_yuan": {
+      "v": {
+        "from_stage": 4,
+        "granted_city_follow": {"base": 0.2, "x_approval": 0.5, "army_present": 0.15, "cap": 0.9},
+        "yuan_generals_quit": 0.5,
+        "soldiers_desert": 0.15,
+        "credibility": -30,
+        "loyalty_set": 0,
+        "warlords_hostile_seasons": 12,
+        "once_per_game": true
+      },
+      "star": false,
+      "src": "BP§14"
+    },
+    "submit_to_yuan": {
+      "v": {"min_yuan_cities": 8, "loyalty_set": 30, "quota_mul": 0.5, "cooldown_seasons": 12, "betray_credibility": -40},
+      "star": false,
+      "src": "BP§14"
+    },
+    "prestige_changes": {
+      "v": {"win_disadvantaged": 4, "win": 1, "big_city": 4, "survive_disaster": 3, "lose_battle": -3, "lose_city": -6, "break_treaty": -5},
+      "star": false,
+      "src": "BP§14"
+    },
+    "big_city_civilians": {"v": 300000, "star": false, "src": "BP§14", "assumed": "A-32"},
+    "foreign_rule_penalty": {"v": {"unrest_seasons": 1, "army_cap_mul": 0.85}, "star": false, "src": "BP§14"},
+    "overlord_change_choose_within": {"v": 2, "star": false, "src": "BP§11"},
+    "overlord_stay_loyal_merit": {"v": 10, "star": false, "src": "BP§11"},
+    "local_attack_yuan_node_loyalty": {"v": -15, "star": false, "src": "BP§11"}
+  },
+  "raid": {
+    "chance": {"v": {"spring": 0.25, "summer": 0.2, "autumn": 0.45, "winter": 0.3}, "star": true, "src": "BP§11"},
+    "first_season_none": {"v": true, "star": true, "src": "BP§11"},
+    "base_force": {"v": [20, 45], "star": true, "src": "BP§11", "note": "สุ่มจำนวนเต็ม รวมปลายทั้งสอง"},
+    "growth_per_season": {"v": 0.06, "star": true, "src": "BP§11"},
+    "our_force": {"v": {"pop_ratio": 0.05, "mul": 1.3, "rand": [0.8, 1.2], "wall_bonus_per_level": 0.15}, "star": true, "src": "BP§11"},
+    "tie": {"v": "defender_wins", "star": false, "src": "BP§11", "assumed": "A-10"},
+    "lost_civilians": {"v": -5, "star": true, "src": "BP§11"},
+    "lost_approval": {"v": -4, "star": true, "src": "BP§11/NPC§5.1"},
+    "defended": {"v": {"approval": 1, "prestige": 1, "soldiers": -1}, "star": false, "src": "BP§11"},
+    "den_cleared_mul": {"v": {"5": 0.7, "6": 0.5}, "star": false, "src": "BP§11"},
+    "stage3_force_mul": {"v": 6, "star": false, "src": "BP§11"},
+    "round_rule": {"v": "floor(base * (1+0.06*elapsed) * type_mul) ปัดครั้งเดียวท้ายสุด", "star": false, "src": "NPC§10.5"}
+  },
+  "army": {
+    "armies_by_size": {"v": {"stage_1_3": 1, "stage_4": 2, "cities_8_14": 3, "cities_15_up": 4}, "star": false, "src": "BP§17"},
+    "recruit_per_command": {"v": {"x_civilians": 0.015, "min": 10}, "star": false, "src": "BP§17"},
+    "upgrade_share_per_command": {"v": 0.3, "star": false, "src": "BP§17"},
+    "horse_extra_grain": {"v": 0.5, "star": false, "src": "BP§17"},
+    "mercenary_cap_x_civilians": {"v": 0.01, "star": false, "src": "BP§17"},
+    "player_recruit_cap_per_season_stage4": {"v": 0.25, "star": true, "src": "BP§15.3"},
+    "discipline": {
+      "v": {"new": 25, "train": 12, "train_winter": 18, "win": 5, "hungry": -15, "mul_base": 0.85, "mul_per_point": 0.004},
+      "star": false,
+      "src": "BP§17"
+    },
+    "no_general_mul": {"v": 0.95, "star": false, "src": "BP§20"},
+    "player_quality_sim": {
+      "v": {"1.0": [0, 0.02], "1.2": [0.07, 0.23], "1.4": [0.47, 0.92]},
+      "star": true,
+      "src": "BP§17",
+      "note": "โอกาสได้ 32 เมืองใน 1370 ใช้อ้างอิงเท่านั้น"
+    }
+  },
+  "battle": {
+    "counter_clamp": {"v": [0.75, 1.3], "star": false, "src": "BP§18"},
+    "counter_formula": {"v": "1 + 2*sum(our_share*enemy_share*effect)", "star": false, "src": "BP§18"},
+    "cavalry_terrain": {"v": {"plain": 1.2, "hill": 0.7, "mountain": 0.4, "naval": 0.3}, "star": false, "src": "BP§18", "note": "ลุ่มน้ำและชายฝั่งบนบก = 1.0 (A-33)"},
+    "weather": {"v": {"summer_gun_fire": -0.3, "winter_attacker_morale": -8}, "star": false, "src": "BP§18"},
+    "morale_start": {"v": 60, "star": true, "src": "BP§18"},
+    "morale_mod": {"v": {"discipline_over_60": 5, "discipline_under_30": -8, "hungry": -15}, "star": false, "src": "BP§18"},
+    "tactics": {
+      "v": {
+        "spear_wall": {"th": "ตั้งค่ายหอก", "zh": "槍", "beats": "cavalry_charge", "unit_class": "infantry"},
+        "cavalry_charge": {"th": "ม้าทะลวง", "zh": "騎", "beats": "volley", "unit_class": "cavalry"},
+        "volley": {"th": "ระดมยิง", "zh": "弩", "beats": "spear_wall", "unit_class": "ranged"}
+      },
+      "star": false,
+      "src": "BP§18"
+    },
+    "tactic_min_unit_share": {"v": 0.15, "star": false, "src": "BP§18"},
+    "general_personality_shift_max": {"v": 15, "star": false, "src": "BP§18"},
+    "tactic_mul": {"v": {"win": 1.35, "draw": 1.0, "lose": 0.75}, "star": true, "src": "BP§18"},
+    "shield_volley": {"v": {"shield_share": 0.4, "mul": 0.85}, "star": false, "src": "BP§18"},
+    "ambush": {"v": {"win": 0.45, "lose": 0.2, "draw": 0.35, "terrain": ["hill", "mountain"], "side": "defender"}, "star": false, "src": "BP§18"},
+    "fire_ship": {"v": {"win": 0.6, "lose": 0.25, "draw": 0.15, "vs": "fort_ship"}, "star": false, "src": "BP§18"},
+    "beat1": {"v": {"loss_base": 0.07, "loss_exp": 0.9, "loss_cap": 0.25, "lose_tactic_morale": -8}, "star": true, "src": "BP§18"},
+    "beat2": {"v": {"r2_exp": 0.85, "morale_exp": 0.5, "rand": [0.75, 1.25], "win_at": 1.0}, "star": true, "src": "BP§18"},
+    "choices": {
+      "v": {
+        "advance": {"th": "รุกคืบรัดกุม", "v_mul": 1.0, "win": {"us": 0.03, "enemy": 0.15}, "lose": {"us": 0.15, "enemy": 0.04}},
+        "all_in": {"th": "ทุ่มขยี้", "v_mul": 1.05, "win": {"us": 0.07, "enemy": 0.35, "capture_general": 0.3}, "lose": {"us": 0.28, "enemy": 0.04}},
+        "gamble": {"th": "เดิมพันวัดใจ", "rand": [0.45, 1.6], "win": {"us": 0.12, "enemy": 0.25}, "lose": {"us": 0.35, "enemy": 0.04}},
+        "retreat": {"th": "ถอยเป็นระเบียบ", "auto_lose": true, "lose": {"us": 0.04, "us_if_cavalry_20": 0.02, "enemy": 0, "supply": 0.3}}
+      },
+      "star": false,
+      "src": "BP§18",
+      "assumed": "A-08",
+      "note": "เฉพาะ enemy ตอนแพ้ของ all_in / gamble / retreat เป็นค่าสมมติ ที่เหลือจากเอกสาร"
+    },
+    "win_table": {
+      "v": {
+        "0.7": [0, 0, 0],
+        "0.8": [0.11, 0.16, 0.31],
+        "0.9": [0.28, 0.35, 0.58],
+        "1.0": [0.48, 0.56, 0.79],
+        "1.1": [0.69, 0.76, 0.96],
+        "1.25": [0.87, 0.9, 1.0]
+      },
+      "star": true,
+      "src": "BP§18",
+      "note": "[สุ่ม, เดาตามนิสัย, อ่านถูก] ใช้ตรวจ ไม่ใช้คำนวณ"
+    },
+    "auto_resolve_r": {"v": 1.5, "star": false, "src": "BP§18"},
+    "r_labels": {
+      "v": [
+        {"below": 0.7, "th": "เสียเปรียบหนัก"},
+        {"below": 0.95, "th": "เสียเปรียบ"},
+        {"below": 1.05, "th": "สูสี"},
+        {"below": 1.5, "th": "ได้เปรียบ"},
+        {"below": null, "th": "ขาดลอย"}
+      ],
+      "star": false,
+      "src": "BP§23",
+      "assumed": "A-34"
+    }
+  },
+  "siege": {
+    "wall_mul": {"v": {"0": 1.0, "1": 1.3, "2": 1.5, "3": 1.9, "4": 2.4}, "star": true, "src": "BP§19"},
+    "terrain_mul": {"v": {"plain": 1.0, "coast": 1.1, "river_basin": 1.15, "hill": 1.25, "mountain": 1.5}, "star": true, "src": "BP§19"},
+    "readiness": {"v": {"none": 1.0, "ladder": 1.15, "catapult": 1.35, "cannon": 1.5}, "star": false, "src": "BP§19"},
+    "siege_bonus": {"v": 1.5, "star": true, "src": "BP§19"},
+    "city_reserve_seasons": {"v": {"base": 2, "wall_3_up": 1}, "star": false, "src": "BP§19"},
+    "starve_garrison_loss": {"v": 0.3, "star": false, "src": "BP§19"},
+    "surrender_below": {"v": 0.25, "star": false, "src": "BP§19"},
+    "relief_attack_chance": {"v": 0.3, "star": false, "src": "BP§19"},
+    "after_capture": {"v": {"peace": {"unrest": 3}}, "star": true, "src": "BP§19"},
+    "after_capture_more": {
+      "v": {
+        "peace": {"approval": 2},
+        "loot_hold": {"silver_x_pop": 0.15, "grain_x_pop": 0.3, "unrest": 5, "building_level": 0, "approval": -8, "pop": -0.1},
+        "loot_leave": {"silver_x_pop": 0.12, "grain_x_pop": 0.25, "owner": "unaligned", "prestige": 1, "credibility": -5},
+        "return_to_court": {"merit": 120, "loyalty": 10, "owner": "yuan"}
+      },
+      "star": false,
+      "src": "BP§19"
+    },
+    "unrest_yield": {"v": 0.3, "star": true, "src": "BP§19"},
+    "unrest_revolt": {"v": {"chance": 0.1, "garrison_min": 0.01, "chance_low_garrison": 0.3}, "star": false, "src": "BP§19"}
+  },
+  "supply": {
+    "per_soldier": {"v": 2.5, "star": true, "src": "BP§19"},
+    "distance_step": {"v": 0.15, "star": false, "src": "BP§19"},
+    "path_mul": {"v": {"river": 0.7, "plain": 1.0, "hill": 1.3, "mountain": 1.8}, "star": false, "src": "BP§19", "note": "ชายฝั่งแต่ไม่ใช่ทางน้ำ = 1.0 (A-33)"},
+    "winter_mul": {"v": 1.5, "star": false, "src": "BP§19"},
+    "depots_max": {"v": 3, "star": false, "src": "BP§19"},
+    "depot_silver_x_city_pop": {"v": 0.1, "star": false, "src": "BP§19"},
+    "army_carries_seasons": {"v": 1, "star": false, "src": "BP§19"},
+    "city_reserve_if_cut": {"v": 2, "star": false, "src": "BP§19"},
+    "out_of_supply": {"v": {"desert": 0.2, "power_mul": 0.6}, "star": false, "src": "BP§19"}
+  },
+  "generals": {
+    "spawn_per_season": {"v": [1, 3], "star": false, "src": "BP§20"},
+    "signing_seasons": {"v": 2, "star": false, "src": "BP§20"},
+    "max_by_stage": {"v": {"1": 1, "2": 2, "3": 3, "4": 5, "5": 8, "6": 8}, "star": false, "src": "BP§20"},
+    "promote": {"v": {"wins": 4, "max_r": 1.3}, "star": false, "src": "BP§20"},
+    "captive": {
+      "v": {"execute": {"prestige": 2, "relation": -20}, "release": {"credibility": 4}, "persuade": {"chance": "prestige% - 25", "salary_seasons": 4}},
+      "star": false,
+      "src": "BP§20"
+    }
+  },
+  "endgame": {
+    "lose": {
+      "v": {"lost_last_base": true, "civilians_below": {"value": 80, "stages": [1, 2]}, "approval_zero_and_lose_riot": true},
+      "star": false,
+      "src": "BP§24"
+    },
+    "recovery": {
+      "v": {
+        "grain_credit": {"grain_x_civilians": 0.4, "repay_mul": 1.3, "once": true},
+        "homeless": {"trigger_loss": 0.3, "window_seasons": 4, "civilians": 0.15, "cooldown_seasons": 8},
+        "fall_back_to_stage3": {"once": true}
+      },
+      "star": false,
+      "src": "BP§24"
+    },
+    "emperor_cities": {"v": 32, "star": true, "src": "BP§24"},
+    "endings": {
+      "v": {
+        "emperor": {"th": "ปฐมจักรพรรดิ", "status": "C", "cities": 32, "holds_any": [28, 9], "legitimacy": 60},
+        "regent": {"th": "อ๋องค้ำบัลลังก์", "status": "A", "top_rank": true, "loyal_bloc_cities": 34, "own_cities": 10, "rebels_max_cities": 3},
+        "shadow_emperor": {"th": "จักรพรรดิเงา", "same_as": "regent", "palace_guard": 30000, "guard_quality": 1.3},
+        "survivor_lord": {"th": "เจ้าแคว้นผู้อยู่รอด", "at_end": true, "cities": 8},
+        "survivor": {"th": "ผู้รอดชีวิต", "at_end": true}
+      },
+      "star": false,
+      "src": "BP§24"
+    },
+    "difficulty_normal": {"v": {"disaster": 0.1, "raid_mul": 1.0, "coalition_mul": 1.4, "start_grain": 0}, "star": true, "src": "BP§25"},
+    "difficulty": {
+      "v": {
+        "easy": {"disaster": 0.06, "raid_mul": 0.8, "coalition_mul": 1.2, "start_grain": 0.2},
+        "hard": {"disaster": 0.13, "raid_mul": 1.25, "coalition_mul": 1.55, "start_grain": -0.1}
+      },
+      "star": false,
+      "src": "BP§25",
+      "note": "ส่วนต่างของโอกาสหายนะโยกกับอากาศปกติ (A-35)"
+    },
+    "autosave_slots": {"v": 3, "star": false, "src": "BP§25"},
+    "season_compute_ms_max": {"v": 1000, "star": false, "src": "BP§25"}
+  },
+  "ai_rules": {
+    "send_share_all_factions": {"v": 0.8, "star": true, "src": "BP§15.5", "assumed": "A-43"},
+    "extra_threshold_per_city_over_10": {"v": 0.12, "star": true, "src": "BP§15.5", "assumed": "A-44", "note": "ยกเว้นหยวน"},
+    "max_cities_exam_excludes_yuan": {"v": 32, "star": true, "src": "BP§26.5", "assumed": "A-45"}
+  },
+  "phase1_rules": {
+    "buy_grain_only_one_free": {"v": true, "star": false, "src": "BP§8", "assumed": "A-20"},
+    "buy_grain_no_random_factor": {"v": true, "star": false, "src": "BP§8", "assumed": "A-56"},
+    "roll_first_year_omen_at_start": {"v": true, "star": false, "src": "BP§5", "assumed": "A-57"},
+    "end12_season_milestone": {"v": 12, "star": false, "src": "BP§27", "assumed": "A-58"}
+  },
+  "phase1_test_overrides": {
+    "village_exam": {
+      "v": {
+        "flat_building_cost": true,
+        "ignore_building_level_cap": true,
+        "unused_command_approval": false,
+        "auto_buy_grain_on_shortfall": true,
+        "ignore_market_depth_cap": true,
+        "constant_soldiers": true,
+        "unpaid_penalty_approval_only": true,
+        "no_region_early_harvest": true,
+        "no_character_bonuses": true,
+        "fertility_override": 1.0,
+        "approval_start_override": 55
+      },
+      "star": false,
+      "src": "BP§26.4",
+      "assumed": "A-09",
+      "note": "ใช้ในข้อสอบ 4 เท่านั้น ห้ามเปิดในเกมจริง"
+    }
+  }
+}

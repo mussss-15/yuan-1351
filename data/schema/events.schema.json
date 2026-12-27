@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "queue_rules", "events", "regional_disasters", "historical_timeline"],
+  "properties": {
+    "events": {
+      "type": "array",
+      "minItems": 11,
+      "items": {
+        "type": "object",
+        "required": ["id", "th", "phase", "chance", "status", "src"],
+        "properties": {
+          "status": { "enum": ["ready", "missing"] }
+        }
+      }
+    },
+    "regional_disasters": { "type": "array", "minItems": 6, "maxItems": 6 },
+    "historical_timeline": { "type": "array", "minItems": 13 }
+  }
+}

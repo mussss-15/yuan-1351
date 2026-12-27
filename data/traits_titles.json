@@ -1,0 +1,169 @@
+{
+  "_meta": {
+    "schema": "schema/traits_titles.schema.json",
+    "source": "yuan-blueprint.md §13, §14, §20; yuan-npc-blueprint.md §4"
+  },
+  "ethnicities": [
+    {
+      "id": "han_south",
+      "th": "ฮั่นใต้",
+      "approval_start": 62,
+      "loyalty_start": 40,
+      "farm_yield_mul": 1.08,
+      "trade_value_mul": 1.0,
+      "recruit_cost_mul": 0.85,
+      "merit_cost_mul": 1.35,
+      "rebel_volunteer_x_civilians": 0.01,
+      "weapon_inspect_mul": 1.3,
+      "src": "BP§13"
+    },
+    {
+      "id": "han_north",
+      "th": "ฮั่นเหนือ",
+      "approval_start": 55,
+      "loyalty_start": 50,
+      "farm_yield_mul": 1.0,
+      "trade_value_mul": 1.0,
+      "recruit_cost_mul": 1.0,
+      "merit_cost_mul": 1.0,
+      "infantry_power_mul": 1.08,
+      "weapon_cost_mul": 0.85,
+      "switch_side_cred_loss_mul": 0.5,
+      "src": "BP§13"
+    },
+    {
+      "id": "semu",
+      "th": "เซ่อมู่",
+      "approval_start": 48,
+      "loyalty_start": 58,
+      "farm_yield_mul": 1.0,
+      "trade_value_mul": 1.2,
+      "recruit_cost_mul": 1.15,
+      "merit_cost_mul": 0.9,
+      "mercenary_cost_mul": 0.75,
+      "approval_loss_mul_on_hunger_or_high_tax": 1.25,
+      "src": "BP§13"
+    },
+    {
+      "id": "mongol",
+      "th": "มองโกล",
+      "approval_start": 42,
+      "loyalty_start": 68,
+      "farm_yield_mul": 0.92,
+      "trade_value_mul": 1.0,
+      "recruit_cost_mul": 1.15,
+      "merit_cost_mul": 0.75,
+      "cavalry_power_mul": 1.15,
+      "betray_yuan_han_relation": -25,
+      "src": "BP§13"
+    }
+  ],
+  "occupations": [
+    {
+      "id": "fallen_scholar",
+      "th": "บัณฑิตตกอับ",
+      "building_cost_mul": 0.88,
+      "petition_merit_mul": 1.25,
+      "start_bonus": { "prestige": 5 },
+      "src": "BP§13"
+    },
+    {
+      "id": "ex_officer",
+      "th": "อดีตนายกอง",
+      "start_discipline_bonus": 10,
+      "upkeep_mul_first_12_seasons": 0.85,
+      "start_bonus": { "soldiers": 10 },
+      "src": "BP§13"
+    },
+    {
+      "id": "poor_merchant",
+      "th": "พ่อค้าตกยาก",
+      "market_spread": 0.04,
+      "trade_building_seasons_cut": 1,
+      "start_bonus": { "silver": 100 },
+      "src": "BP§13"
+    },
+    {
+      "id": "hunter",
+      "th": "นายพราน",
+      "materials_mul": 1.2,
+      "cold_drought_loss_cut": 0.25,
+      "home_defense_mul": 1.15,
+      "start_bonus": { "civ_grain": 80 },
+      "src": "BP§13"
+    }
+  ],
+  "titles": [
+    { "id": "granary_savior", "th": "ผู้กอบกู้ยุ้งฉาง", "effects": { "civ_consume_mul": 0.95, "approval_per_season": 1 }, "src": "BP§13" },
+    { "id": "bloodsucker_official", "th": "ขุนนางหน้าเลือด", "effects": { "tax_mul": 1.1, "approval_per_season": -2 }, "src": "BP§13" },
+    { "id": "black_market_boss", "th": "เจ้าพ่อตลาดมืด", "effects": { "trade_profit_mul": 1.15, "loyalty_per_season": -1 }, "src": "BP§13" },
+    { "id": "bandit_slayer", "th": "มือปราบโจร", "effects": { "raid_chance_mul": 0.75 }, "src": "BP§13" },
+    { "id": "ruthless_warlord", "th": "ขุนศึกไร้ปรานี", "effects": { "enemy_start_morale": -5, "unrest_extra_seasons": 1 }, "src": "BP§13" },
+    { "id": "pillar_of_yuan", "th": "เสาหลักต้าหยวน", "effects": { "merit_mul": 1.2, "rebel_relation": -20 }, "src": "BP§13" },
+    { "id": "hidden_fang_wolf", "th": "หมาป่าซ่อนเขี้ยว", "effects": { "recruit_cost_mul": 0.9, "weapon_inspect_mul": 1.3 }, "src": "BP§13" },
+    { "id": "frontier_rebel", "th": "จอมกบฏชายแดน", "effects": { "recruit_speed_mul": 1.2, "rebel_relation": 10 }, "src": "BP§13" }
+  ],
+  "court_ranks": [
+    { "id": "pass_captain", "th": "นายกองรักษาด่าน", "merit": 30, "loyalty": 50, "prestige": 0, "src": "BP§14" },
+    { "id": "magistrate", "th": "นายอำเภอ", "merit": 100, "loyalty": 60, "prestige": 20, "src": "BP§14" },
+    { "id": "governor", "th": "ข้าหลวงจังหวัด", "merit": 260, "loyalty": 65, "prestige": 40, "src": "BP§14" },
+    { "id": "grand_pacifier", "th": "แม่ทัพใหญ่ปราบกบฏ", "merit": 700, "loyalty": 70, "prestige": 65, "src": "BP§14" },
+    { "id": "chancellor", "th": "อัครมหาเสนาบดี", "merit": 1500, "loyalty": 75, "prestige": 85, "src": "BP§14" }
+  ],
+  "decrees": [
+    { "id": "open_gates", "th": "เปิดประตูรับผู้อพยพ", "effects": { "migration_mul": 1.5, "civ_consume_mul": 1.05, "loyalty_per_season": -1 }, "src": "BP§14" },
+    { "id": "martial_law", "th": "กฎอัยการศึก", "effects": { "unrest_seasons_cut": 1, "raid_chance_mul": 0.7, "trade_value_mul": 0.85 }, "src": "BP§14" },
+    { "id": "abolish_caste", "th": "เลิกแบ่งชนชั้น", "effects": { "foreign_rule_cut": 0.6, "recruit_cost_mul": 1.1, "loyalty_per_season_if_A": -1 }, "src": "BP§14" },
+    { "id": "mobilize", "th": "ระดมพล", "effects": { "recruit_speed_mul": 1.5, "start_morale": 5, "farm_and_craft_mul": 0.88 }, "src": "BP§14" },
+    { "id": "promote_merchants", "th": "ส่งเสริมพ่อค้า", "effects": { "trade_value_mul": 1.2, "caravan_cost_mul": 0.85, "start_morale": -4 }, "src": "BP§14" }
+  ],
+  "general_ranks": [
+    { "id": "novice", "th": "มือใหม่", "min_prestige": 0, "salary": 8, "power_mul": 1.03, "skills": 1, "src": "BP§20" },
+    { "id": "captain", "th": "นายกอง", "min_prestige": 20, "salary": 40, "power_mul": 1.07, "skills": 1, "src": "BP§20" },
+    { "id": "grand_general", "th": "แม่ทัพใหญ่", "min_prestige": 45, "salary": 500, "power_mul": 1.12, "skills": 2, "src": "BP§20" },
+    { "id": "supreme_commander", "th": "ยอดขุนพล", "min_prestige": 70, "salary": 3000, "power_mul": 1.18, "skills": 2, "src": "BP§20" }
+  ],
+  "general_rank_probs_by_prestige": [
+    { "min": 0, "max": 19, "probs": { "novice": 1.0, "captain": 0, "grand_general": 0, "supreme_commander": 0 } },
+    { "min": 20, "max": 44, "probs": { "novice": 0.6, "captain": 0.4, "grand_general": 0, "supreme_commander": 0 } },
+    { "min": 45, "max": 69, "probs": { "novice": 0.3, "captain": 0.45, "grand_general": 0.25, "supreme_commander": 0 } },
+    { "min": 70, "max": 100, "probs": { "novice": 0.15, "captain": 0.4, "grand_general": 0.35, "supreme_commander": 0.1 } }
+  ],
+  "general_skills": [
+    { "id": "cavalry", "th": "ทัพม้า", "src": "BP§20" },
+    { "id": "defense", "th": "ตั้งรับ", "src": "BP§20" },
+    { "id": "siege_fire", "th": "ตีเมือง-ปืนไฟ", "src": "BP§20" },
+    { "id": "naval", "th": "ทัพเรือ", "src": "BP§20" },
+    { "id": "supply", "th": "เสบียง", "src": "BP§20" },
+    { "id": "training", "th": "ฝึกพล", "src": "BP§20" },
+    { "id": "admin", "th": "บริหาร", "advisor": true, "src": "BP§20" },
+    { "id": "diplomacy", "th": "เจรจา", "advisor": true, "src": "BP§20" }
+  ],
+  "general_archetypes": [
+    { "id": "fierce_general", "th": "ขุนศึกสายบุก", "zh": "猛將", "prob": 0.25, "tactics": [55, 20, 25], "skills": ["siege_fire", "cavalry"], "src": "NPC§4.1" },
+    { "id": "veteran_general", "th": "แม่ทัพเฒ่า", "zh": "老將", "prob": 0.2, "tactics": [20, 55, 25], "skills": ["defense", "supply"], "src": "NPC§4.1" },
+    { "id": "crossbow_general", "th": "นายพลหน้าไม้", "zh": "弩將", "prob": 0.2, "tactics": [20, 25, 55], "skills": ["siege_fire", "training"], "src": "NPC§4.1" },
+    { "id": "water_general", "th": "ชาวน้ำ", "zh": "水將", "prob": 0.1, "tactics": [35, 20, 45], "skills": ["naval", "supply"], "src": "NPC§4.1" },
+    { "id": "mongol_horse_captain", "th": "นายกองม้า", "zh": "百戶", "prob": 0.1, "tactics": [60, 10, 30], "skills": ["cavalry", "training"], "src": "NPC§4.1" },
+    { "id": "strategist", "th": "กุนซือ", "zh": "謀士", "prob": 0.15, "tactics": null, "skills": ["admin", "diplomacy"], "src": "NPC§4.1" }
+  ],
+  "general_flaws": [
+    { "id": "hot_headed", "th": "ใจร้อน", "src": "NPC§4.2" },
+    { "id": "loves_troops", "th": "รักลูกน้อง", "src": "NPC§4.2" },
+    { "id": "greedy", "th": "โลภ", "src": "NPC§4.2" },
+    { "id": "hates_yuan", "th": "แค้นหยวน", "src": "NPC§4.2" },
+    { "id": "loyal_dynasty", "th": "ภักดีราชวงศ์", "src": "NPC§4.2" },
+    { "id": "drunkard", "th": "ขี้เมา", "src": "NPC§4.2" },
+    { "id": "strict_discipline", "th": "เข้มวินัย", "src": "NPC§4.2" },
+    { "id": "glory_seeker", "th": "อยากมีชื่อ", "src": "NPC§4.2" }
+  ],
+  "general_ethnicity_weights": {
+    "jiangnan": { "han_south": 85, "han_north": 8, "semu": 4, "mongol": 3 },
+    "mid_yangtze": { "han_south": 85, "han_north": 8, "semu": 4, "mongol": 3 },
+    "southeast_coast": { "han_south": 70, "han_north": 5, "semu": 22, "mongol": 3 },
+    "central_plains": { "han_south": 20, "han_north": 65, "semu": 5, "mongol": 10 },
+    "north": { "han_south": 5, "han_north": 60, "semu": 10, "mongol": 25 },
+    "northwest": { "han_south": 5, "han_north": 50, "semu": 25, "mongol": 20 },
+    "sichuan_yunnan": { "han_south": 60, "han_north": 25, "semu": 10, "mongol": 5 }
+  }
+}

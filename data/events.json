@@ -1,0 +1,182 @@
+{
+  "_meta": {
+    "schema": "schema/events.schema.json",
+    "source": "yuan-blueprint.md §21–§22, AUDIT (e), A-22, A-51"
+  },
+  "queue_rules": {
+    "max_choice_events_per_season": 1,
+    "target_avg_per_season": 0.5,
+    "pending_expire_seasons": 2,
+    "priority_order": ["ultimatum_or_overlord_change", "riot_famine", "weapon_inspect_blacklist", "historical_choice", "edict", "refugees", "other"]
+  },
+  "events": [
+    {
+      "id": "EV_WEAPON",
+      "th": "กองตรวจอาวุธ",
+      "phase": 3,
+      "chance": 0.25,
+      "cooldown_seasons": 6,
+      "status": "ready",
+      "src": "BP§21",
+      "choices": [
+        { "id": "bribe", "silver_x_civilians": -0.12, "weapons_mul": 0.75 },
+        { "id": "hide", "base_success": 0.45, "watchtower_bonus": 0.1, "hunter_bonus": 0.15, "fail_weapons_mul": 0.5, "fail_loyalty": -15 },
+        { "id": "kill", "set_status": "C" }
+      ]
+    },
+    {
+      "id": "EV_BLACKLIST",
+      "th": "ขึ้นบัญชีดำ",
+      "phase": 3,
+      "chance": 1.0,
+      "status": "ready",
+      "src": "BP§21",
+      "effects": { "trade_value_mul": 0.7 }
+    },
+    {
+      "id": "EV_REFUGEE",
+      "th": "คลื่นผู้ลี้ภัย",
+      "phase": 3,
+      "chance": 0.35,
+      "cooldown_seasons": 4,
+      "status": "ready",
+      "src": "BP§21",
+      "choices": [
+        { "id": "accept_all", "civilians_mul": 1.2, "loyalty": -3 },
+        { "id": "select_workers", "civilians_mul": 1.08, "approval": -3 },
+        { "id": "close_gates", "raid_force_mul": 1.5, "duration_seasons": 2 }
+      ]
+    },
+    {
+      "id": "EV_RIOT",
+      "th": "จลาจลปล้นยุ้ง",
+      "phase": 3,
+      "chance": 0.4,
+      "status": "ready",
+      "src": "BP§21",
+      "choices": [
+        { "id": "distribute", "royal_grain_x_civilians": -0.3, "waive_tax_this_year": true, "approval": 12 },
+        { "id": "suppress", "civilians_mul": 0.96, "approval": -6, "calm_seasons": 4 }
+      ]
+    },
+    {
+      "id": "EV_DECREE",
+      "th": "ราชโองการ",
+      "phase": 3,
+      "chance": 0.25,
+      "status": "missing",
+      "src": "BP§21",
+      "choices": [
+        { "id": "comply", "cost": null, "reward": null, "status": "missing" },
+        { "id": "defer", "loyalty": -5 },
+        { "id": "refuse", "loyalty": -12 }
+      ],
+      "note": "AUDIT (e): ไม่ระบุว่าสั่งให้ทำอะไรและเสียอะไร ห้ามเข้าคิวจนกว่าเจ้าของจะให้ค่า"
+    },
+    {
+      "id": "EV_CANAL",
+      "th": "แรงงานขุดคลอง",
+      "phase": 3,
+      "chance": 0.15,
+      "regions": ["central_plains", "north", "jiangnan"],
+      "before_year": 1356,
+      "status": "ready",
+      "src": "BP§21",
+      "choices": [
+        { "id": "send_labor", "workforce_cut": 0.1, "duration_seasons": 1, "loyalty": 4 },
+        { "id": "pay_silver", "silver_x_civilians": -0.08 },
+        { "id": "resist", "loyalty": -12 }
+      ]
+    },
+    {
+      "id": "EV_ENVOY",
+      "th": "ทูตมหาอำนาจ",
+      "phase": 5,
+      "chance": 0.2,
+      "status": "missing",
+      "assumed": "A-22",
+      "src": "BP§21",
+      "choices": [
+        { "id": "friendly", "effects": null, "status": "missing" },
+        { "id": "vassal", "set_status": "D" },
+        { "id": "reject", "effects": null, "status": "missing" }
+      ],
+      "note": "AUDIT (e): ไม่มีตัวเลขผลของทางเลือกรับไมตรีและปฏิเสธ"
+    },
+    {
+      "id": "EV_STRONGMAN",
+      "th": "เจ้าถิ่นท้าทาย",
+      "phase": 3,
+      "chance": 0.15,
+      "status": "missing",
+      "src": "BP§21",
+      "choices": [
+        { "id": "tribute", "silver_x_civilians": -0.05 },
+        { "id": "fight", "effects": null, "status": "missing" },
+        { "id": "negotiate", "requires_prestige": 25, "effects": null, "status": "missing" }
+      ],
+      "note": "AUDIT (e): ทางเลือกรบและเจรจาไม่มีตัวเลขผล"
+    },
+    {
+      "id": "EV_PLAGUE",
+      "th": "โรคระบาด",
+      "phase": 3,
+      "chance": 0.12,
+      "status": "ready",
+      "src": "BP§21",
+      "choices": [
+        { "id": "quarantine", "silver_x_civilians": -0.05, "civilians_mul": 0.98 },
+        { "id": "ignore", "civilians_mul": 0.92 }
+      ]
+    },
+    {
+      "id": "EV_SHARE",
+      "th": "แม่ทัพขอส่วนแบ่ง",
+      "phase": 5,
+      "chance": 0.15,
+      "status": "missing",
+      "src": "BP§21",
+      "choices": [
+        { "id": "pay", "salary_seasons": 4, "effects": null, "status": "missing" },
+        { "id": "release", "general_leaves": true }
+      ],
+      "note": "AUDIT (e): ไม่ระบุผลเพิ่มหลังจ่าย"
+    },
+    {
+      "id": "EV_CORRUPT",
+      "th": "ขุนนางโกง",
+      "phase": 3,
+      "chance": 0.15,
+      "status": "ready",
+      "assumed": "A-51",
+      "src": "BP§21",
+      "choices": [
+        { "id": "investigate", "command_cost": 1, "silver_delta_pct": 0.08 },
+        { "id": "ignore", "silver_delta_pct": -0.15 }
+      ]
+    }
+  ],
+  "regional_disasters": [
+    { "id": "DS_FLOOD", "th": "น้ำท่วมฮวงโห", "regions": ["central_plains"], "effects": { "land_mul": 0.85, "materials_mul": 0.8, "wall_damage_chance": 0.25 }, "src": "BP§21" },
+    { "id": "DS_TYPHOON", "th": "ไต้ฝุ่น", "regions": ["southeast_coast"], "effects": { "port_halt_seasons": 2, "pirate_chance_delta": 0.2 }, "src": "BP§21" },
+    { "id": "DS_LOCUST", "th": "แล้ง-ตั๊กแตน", "regions": ["north", "northwest"], "effects": { "weather_mul_override": 0.45 }, "src": "BP§21" },
+    { "id": "DS_BLIZZARD", "th": "พายุหิมะ", "regions": ["north"], "effects": { "winter_civ_consume_override": 1.35 }, "src": "BP§21" },
+    { "id": "DS_EPIDEMIC", "th": "น้ำหลาก-โรค", "regions": ["mid_yangtze", "jiangnan"], "effects": { "plague_chance_delta": 0.25 }, "src": "BP§21" },
+    { "id": "DS_LANDSLIDE", "th": "ดินถล่มปิดด่าน", "regions": ["sichuan_yunnan"], "effects": { "caravan_halt_seasons": 2 }, "src": "BP§21" }
+  ],
+  "historical_timeline": [
+    { "id": "HIST_1351_STONE", "year": 1351, "season": 1, "th": "ศิลาคนตาเดียว", "src": "BP§22" },
+    { "id": "HIST_1351_TIANWAN", "year": 1351, "season": 2, "th": "เทียนหวานตั้งตน", "src": "BP§22" },
+    { "id": "HIST_1352_ZHU", "year": 1352, "season": 0, "th": "หาวโจวลุกฮือ จูเข้ากองทัพ", "src": "BP§22" },
+    { "id": "HIST_1353_NOTES", "year": 1353, "season": 0, "th": "ธนบัตรล่ม", "src": "BP§22" },
+    { "id": "HIST_1353_ZHOU", "year": 1353, "season": 1, "th": "จางซื่อเฉิงยึดเกาโหยว", "src": "BP§22" },
+    { "id": "HIST_1354_TOGTO", "year": 1354, "season": 3, "th": "ปลดทัวทัว", "src": "BP§22" },
+    { "id": "HIST_1356_NANJING", "year": 1356, "season": 0, "th": "จูยึดนานกิง", "src": "BP§22" },
+    { "id": "HIST_1357_XIA", "year": 1357, "season": 2, "th": "หมิงอวี้เจินเข้าเสฉวน", "src": "BP§22" },
+    { "id": "HIST_1360_HAN", "year": 1360, "season": 0, "th": "เฉินโหย่วเลี่ยงรัฐประหาร", "src": "BP§22" },
+    { "id": "HIST_1359_SONG_FALL", "year": 1359, "season": 0, "th": "ซ่งแตกกระจาย", "src": "BP§22" },
+    { "id": "HIST_1363_POYANG", "year": 1363, "season": 2, "th": "ศึกทะเลสาบใหญ่", "src": "BP§22" },
+    { "id": "HIST_1364_MONGOL", "year": 1364, "season": 0, "th": "มองโกลรบกันเอง", "src": "BP§22" },
+    { "id": "HIST_1367_NORTH", "year": 1367, "season": 0, "th": "กรีธาทัพขึ้นเหนือ", "src": "BP§22" }
+  ]
+}

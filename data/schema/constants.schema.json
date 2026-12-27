@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "time", "commands", "population", "labor", "approval", "farming", "food", "treasury", "market", "caravan", "building_rules", "stages", "start", "politics", "raid", "army", "battle", "siege", "supply", "generals", "endgame", "ai_rules", "phase1_rules", "phase1_test_overrides"],
+  "properties": {
+    "_meta": { "type": "object", "required": ["schema", "source"] }
+  },
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": {
+      "type": "object",
+      "required": ["v", "star", "src"],
+      "properties": {
+        "v": {},
+        "star": { "type": "boolean" },
+        "src": { "type": "string", "minLength": 1 },
+        "assumed": { "type": "string", "pattern": "^A-\\d{2}$" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

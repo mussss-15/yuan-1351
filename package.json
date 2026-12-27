@@ -1,0 +1,31 @@
+{
+  "name": "yuan-1351",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "validate:data": "tsx scripts/validate-data.ts",
+    "gen:audio": "tsx scripts/gen-placeholder-audio.ts",
+    "test": "vitest run",
+    "test:data": "vitest run tests/data",
+    "test:phase1": "vitest run tests/data tests/acceptance/phase1",
+    "test:all": "vitest run tests/data tests/acceptance"
+  },
+  "dependencies": {
+    "preact": "^10.25.4"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.9.3",
+    "@types/node": "^22.10.0",
+    "ajv": "^8.17.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.6",
+    "vite-plugin-pwa": "^0.21.1",
+    "vitest": "^2.1.8"
+  }
+}

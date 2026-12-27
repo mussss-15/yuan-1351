@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "buildings"],
+  "properties": {
+    "buildings": {
+      "type": "array",
+      "minItems": 15,
+      "maxItems": 15,
+      "items": {
+        "type": "object",
+        "required": ["id", "th", "zh", "unlock_stage", "silver", "materials", "seasons", "max_level", "star", "src", "effects"],
+        "properties": {
+          "id": { "type": "string" },
+          "unlock_stage": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "silver": { "type": "number", "minimum": 1 },
+          "materials": { "type": "number", "minimum": 1 },
+          "seasons": { "type": "integer", "minimum": 1 },
+          "max_level": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "star": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

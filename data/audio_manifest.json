@@ -1,0 +1,125 @@
+{
+  "_meta": {
+    "schema": "schema/audio_manifest.schema.json",
+    "source": "yuan-audio-spec.md §2–§12, ARCHITECTURE §6–§7, AUDIT A-25, A-26"
+  },
+  "channels": {
+    "music": { "defaultGain": 0.55, "maxPolyphony": 2, "priority": 1, "setting": "music" },
+    "ambience": { "defaultGain": 0.45, "maxPolyphony": 2, "priority": 1, "setting": "sfx" },
+    "world": { "defaultGain": 0.8, "maxPolyphony": 6, "priority": 3, "setting": "sfx" },
+    "ui": { "defaultGain": 0.6, "maxPolyphony": 2, "priority": 2, "setting": "sfx" },
+    "important": { "defaultGain": 1.0, "maxPolyphony": 1, "priority": 5, "setting": "sfx" }
+  },
+  "ducking": {
+    "important": { "musicDb": -10, "ambienceDb": -6, "attackSec": 0.1, "releaseSec": 0.8 },
+    "event_card": { "musicDb": -6, "ambienceDb": -3, "attackSec": 0.3, "releaseSec": 0.6 }
+  },
+  "cooldowns": {
+    "ui_slider": 0.05,
+    "ui_tap": 0.06,
+    "eco_silver": 0.25,
+    "eco_grain_in": 0.25,
+    "eco_grain_out": 0.25,
+    "fac_": 0.4
+  },
+  "important_queue_max": 2,
+  "music_loop_rule": {
+    "loops_before_silence": 2,
+    "silence_sec_range": [40, 70],
+    "crossfade_sec": 1.5,
+    "battle_cut_silence_sec": 0.4,
+    "loop_pad_sec": 0.5,
+    "loop_start_sec": 0.25
+  },
+  "vibration_ms": {
+    "light": 15,
+    "medium": 35,
+    "heavy": 70
+  },
+  "vibration_map": {
+    "ui_confirm": "light",
+    "sea_end": "medium",
+    "war_clash": "medium",
+    "pol_rankup": "medium",
+    "war_city_win": "heavy",
+    "war_city_lose": "heavy",
+    "pol_rebel": "heavy"
+  },
+  "music": [
+    { "id": "mus_title", "phase": 3, "bpm": 60, "specDurationSec": 90, "loop": true, "layers": ["mus_title"], "sampleRate": 22050, "loopSamples": 352800, "gain": 1.0, "source": "placeholder" },
+    { "id": "mus_village", "phase": 1, "bpm": 72, "specDurationSec": 120, "loop": true, "layers": ["mus_village"], "sampleRate": 22050, "loopSamples": 352800, "gain": 1.0, "source": "placeholder" },
+    { "id": "mus_town", "phase": 3, "bpm": 80, "specDurationSec": 120, "loop": true, "layers": ["mus_town"], "sampleRate": 22050, "loopSamples": 352800, "gain": 1.0, "source": "placeholder" },
+    { "id": "mus_realm", "phase": 4, "bpm": 76, "specDurationSec": 120, "loop": true, "layers": ["mus_realm"], "sampleRate": 22050, "loopSamples": 352800, "gain": 1.0, "source": "placeholder" },
+    { "id": "mus_hunger", "phase": 3, "bpm": 0, "specDurationSec": 90, "loop": true, "layers": ["mus_hunger"], "sampleRate": 22050, "loopSamples": 352800, "gain": 1.0, "source": "placeholder" },
+    { "id": "mus_battle", "phase": 2, "bpm": 112, "specDurationSec": 90, "loop": true, "layers": ["mus_battle_base", "mus_battle_pipa"], "sampleRate": 22050, "loopSamples": 352800, "gain": 1.0, "source": "placeholder" },
+    { "id": "mus_win", "phase": 6, "bpm": 72, "specDurationSec": 60, "loop": false, "layers": ["mus_win"], "sampleRate": 22050, "loopSamples": 220500, "gain": 1.0, "source": "placeholder" },
+    { "id": "mus_fall", "phase": 6, "bpm": 54, "specDurationSec": 45, "loop": false, "layers": ["mus_fall"], "sampleRate": 22050, "loopSamples": 220500, "gain": 1.0, "source": "placeholder" }
+  ],
+  "ambience": [
+    { "id": "amb_spring", "phase": 1, "specDurationSec": 35, "sampleRate": 22050, "loopSamples": 176400, "gain": 1.0, "source": "placeholder" },
+    { "id": "amb_summer", "phase": 1, "specDurationSec": 35, "sampleRate": 22050, "loopSamples": 176400, "gain": 1.0, "source": "placeholder" },
+    { "id": "amb_autumn", "phase": 1, "specDurationSec": 35, "sampleRate": 22050, "loopSamples": 176400, "gain": 1.0, "source": "placeholder" },
+    { "id": "amb_winter", "phase": 1, "specDurationSec": 35, "sampleRate": 22050, "loopSamples": 176400, "gain": 1.0, "source": "placeholder" },
+    { "id": "amb_market", "phase": 3, "specDurationSec": 35, "sampleRate": 22050, "loopSamples": 176400, "gain": 1.0, "source": "placeholder" },
+    { "id": "amb_map", "phase": 4, "specDurationSec": 35, "sampleRate": 22050, "loopSamples": 176400, "gain": 1.0, "source": "placeholder" },
+    { "id": "amb_field", "phase": 2, "specDurationSec": 35, "sampleRate": 22050, "loopSamples": 176400, "gain": 1.0, "source": "placeholder" },
+    { "id": "amb_night", "phase": 2, "specDurationSec": 35, "sampleRate": 22050, "loopSamples": 176400, "gain": 1.0, "source": "placeholder" }
+  ],
+  "sfx": [
+    { "id": "ui_tap", "channel": "ui", "phase": 1, "durationSec": 0.06, "variants": 3, "gain": 1.0, "source": "placeholder" },
+    { "id": "ui_confirm", "channel": "ui", "phase": 1, "durationSec": 0.25, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "ui_back", "channel": "ui", "phase": 1, "durationSec": 0.15, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "ui_tab", "channel": "ui", "phase": 1, "durationSec": 0.18, "variants": 3, "gain": 1.0, "source": "placeholder" },
+    { "id": "ui_denied", "channel": "ui", "phase": 1, "durationSec": 0.18, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "ui_slider", "channel": "ui", "phase": 1, "durationSec": 0.04, "variants": 3, "gain": 1.0, "source": "placeholder" },
+    { "id": "ui_sheet", "channel": "ui", "phase": 4, "durationSec": 0.3, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "ui_dice_name", "channel": "ui", "phase": 3, "durationSec": 0.4, "variants": 3, "gain": 1.0, "source": "placeholder" },
+
+    { "id": "sea_end", "channel": "world", "phase": 1, "durationSec": 1.2, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "sea_spring", "channel": "world", "phase": 1, "durationSec": 1.5, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "sea_summer", "channel": "world", "phase": 1, "durationSec": 1.5, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "sea_autumn", "channel": "world", "phase": 1, "durationSec": 1.5, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "sea_winter", "channel": "world", "phase": 1, "durationSec": 1.5, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "eco_grain_in", "channel": "world", "phase": 1, "durationSec": 0.8, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "eco_grain_out", "channel": "world", "phase": 1, "durationSec": 0.6, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "eco_silver", "channel": "world", "phase": 1, "durationSec": 0.3, "variants": 3, "gain": 1.0, "source": "placeholder" },
+    { "id": "eco_build_start", "channel": "world", "phase": 1, "durationSec": 0.7, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "eco_build_done", "channel": "world", "phase": 1, "durationSec": 0.9, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "eco_trade", "channel": "world", "phase": 3, "durationSec": 0.4, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "eco_caravan", "channel": "world", "phase": 3, "durationSec": 1.0, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "eco_famine", "channel": "important", "phase": 1, "durationSec": 1.4, "variants": 1, "gain": 1.0, "source": "placeholder" },
+
+    { "id": "pol_event", "channel": "world", "phase": 3, "durationSec": 0.8, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_edict", "channel": "important", "phase": 3, "durationSec": 1.4, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_envoy", "channel": "world", "phase": 3, "durationSec": 1.0, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_pact", "channel": "world", "phase": 3, "durationSec": 0.6, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_betray", "channel": "important", "phase": 3, "durationSec": 0.7, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_rankup", "channel": "important", "phase": 3, "durationSec": 1.8, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_rebel", "channel": "important", "phase": 3, "durationSec": 2.5, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_hire", "channel": "world", "phase": 5, "durationSec": 0.6, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_death", "channel": "important", "phase": 5, "durationSec": 2.0, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "pol_chronicle", "channel": "world", "phase": 3, "durationSec": 0.6, "variants": 2, "gain": 1.0, "source": "placeholder" },
+
+    { "id": "war_raid", "channel": "important", "phase": 1, "durationSec": 1.2, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_start", "channel": "world", "phase": 2, "durationSec": 1.2, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_spear", "channel": "world", "phase": 2, "durationSec": 0.8, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_horse", "channel": "world", "phase": 2, "durationSec": 1.2, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_volley", "channel": "world", "phase": 2, "durationSec": 1.0, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_clash", "channel": "world", "phase": 1, "durationSec": 1.0, "variants": 3, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_counter", "channel": "world", "phase": 2, "durationSec": 0.4, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_allin", "channel": "world", "phase": 2, "durationSec": 1.2, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_retreat", "channel": "world", "phase": 2, "durationSec": 1.2, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_win", "channel": "important", "phase": 1, "durationSec": 2.0, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_lose", "channel": "important", "phase": 1, "durationSec": 2.0, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_fire", "channel": "world", "phase": 2, "durationSec": 1.2, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_siege", "channel": "world", "phase": 5, "durationSec": 1.5, "variants": 2, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_city_win", "channel": "important", "phase": 5, "durationSec": 2.5, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_city_lose", "channel": "important", "phase": 5, "durationSec": 2.5, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "war_march", "channel": "world", "phase": 2, "durationSec": 0.9, "variants": 2, "gain": 1.0, "source": "placeholder" },
+
+    { "id": "fac_steppe", "channel": "world", "phase": 4, "durationSec": 0.6, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "fac_turban", "channel": "world", "phase": 4, "durationSec": 0.6, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "fac_south", "channel": "world", "phase": 4, "durationSec": 0.6, "variants": 1, "gain": 1.0, "source": "placeholder" },
+    { "id": "fac_sea", "channel": "world", "phase": 4, "durationSec": 0.6, "variants": 1, "gain": 1.0, "source": "placeholder" }
+  ]
+}

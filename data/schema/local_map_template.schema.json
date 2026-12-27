@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "viewBox", "defender_quality", "nodes", "edges", "regional_variants"],
+  "properties": {
+    "viewBox": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "nodes": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "role_th", "pop", "wall", "x", "y", "neighbors", "src"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "pop": { "type": "integer", "minimum": 0 },
+          "defense": { "type": ["integer", "null"] },
+          "wall": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "neighbors": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 10 } }
+        }
+      }
+    },
+    "edges": { "type": "array", "minItems": 15, "maxItems": 15 }
+  }
+}

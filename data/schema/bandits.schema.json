@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "types", "chief_rules", "mook_sprite_tiers"],
+  "properties": {
+    "types": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["id", "th", "zh", "prob", "force_mul", "grain_loss", "silver_loss", "approval_delta", "star", "src"],
+        "properties": {
+          "prob": { "type": "number", "minimum": 0, "maximum": 1 },
+          "force_mul": { "type": "number", "minimum": 0.1 },
+          "grain_loss": { "type": "number", "minimum": 0, "maximum": 1 },
+          "silver_loss": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    }
+  }
+}

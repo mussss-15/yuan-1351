@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["_meta", "forbidden_player_banners", "han", "mongol", "semu", "bandit_aliases", "blocklist"],
+  "properties": {
+    "forbidden_player_banners": { "type": "array", "minItems": 10, "items": { "type": "string" } },
+    "blocklist": {
+      "type": "object",
+      "required": ["zh", "th", "assumed", "src"],
+      "properties": {
+        "zh": { "type": "array", "items": { "type": "string" } },
+        "th": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

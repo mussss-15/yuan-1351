@@ -1,0 +1,274 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-27T12:00:00Z"
+ },
+ "title": "ร่าง UI เกมปลายหยวน",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 หน้าเข้าเกม",
+   "is_interactive": true
+  },
+  "Village.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 หมู่บ้าน (ขั้น 1)",
+   "is_interactive": true
+  },
+  "Event.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 อีเวนต์",
+   "is_interactive": true
+  },
+  "Map.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 แผนที่แผ่นดิน",
+   "is_interactive": true
+  },
+  "Battle.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 หน้ารบ",
+   "is_interactive": true
+  },
+  "People.dc.html": {
+   "x": 0,
+   "y": 964,
+   "w": 390,
+   "h": 1735,
+   "title": "6 สมุดบุคคล",
+   "is_interactive": true
+  },
+  "Flags.dc.html": {
+   "x": 470,
+   "y": 964,
+   "w": 1180,
+   "h": 900,
+   "title": "7 ผังธง"
+  },
+  "Create.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8 เลือกชาติพันธุ์",
+   "is_interactive": true
+  },
+  "Create2.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "9 สร้างตัวละคร สุ่มชื่อ",
+   "is_interactive": true
+  },
+  "Create3.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "10 เลือกถิ่นเกิด",
+   "is_interactive": true
+  },
+  "Raid.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "11 โจรปล้น",
+   "is_interactive": true
+  },
+  "Recruit.dc.html": {
+   "x": 4230,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "12 รับสมัครแม่ทัพ",
+   "is_interactive": true
+  },
+  "NPC.dc.html": {
+   "x": 1730,
+   "y": 964,
+   "w": 1180,
+   "h": 1290,
+   "title": "13 ผัง NPC"
+  },
+  "Faces.dc.html": {
+   "x": 2990,
+   "y": 964,
+   "w": 1180,
+   "h": 1480,
+   "title": "14 หน้าตัวละครสำคัญ"
+  },
+  "Envoy.dc.html": {
+   "x": 4250,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "15 ใช้ในเกม",
+   "is_interactive": true
+  },
+  "SceneSeasons.dc.html": {
+   "x": 0,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "A1 ฉาก 4 ฤดู"
+  },
+  "SceneBuild.dc.html": {
+   "x": 470,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "A1 อาคาร 3 สภาพ"
+  },
+  "Scene.dc.html": {
+   "x": 940,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "A1 เปิดปิดอาคาร",
+   "is_interactive": true
+  },
+  "Develop.dc.html": {
+   "x": 1410,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "A2 แท็บพัฒนา",
+   "is_interactive": true
+  },
+  "SetTax.dc.html": {
+   "x": 1880,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "A3 ภาษีและข้าว",
+   "is_interactive": true
+  },
+  "SetAction.dc.html": {
+   "x": 2350,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "A3 ตลาด ทหาร นา",
+   "is_interactive": true
+  },
+  "SetQuota.dc.html": {
+   "x": 2820,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "A3 โควตาหลวง",
+   "is_interactive": true
+  },
+  "Warn.dc.html": {
+   "x": 0,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "A4 คำเตือน",
+   "is_interactive": true
+  },
+  "Summary.dc.html": {
+   "x": 470,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "A4 สรุปฤดู",
+   "is_interactive": true
+  },
+  "Source.dc.html": {
+   "x": 940,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "A5 ที่มาของตัวเลข",
+   "is_interactive": true
+  },
+  "Chronicle.dc.html": {
+   "x": 1410,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "A6 พงศาวดาร",
+   "is_interactive": true
+  },
+  "RaidLost.dc.html": {
+   "x": 1880,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "A7 โจรปล้นสำเร็จ",
+   "is_interactive": true
+  },
+  "Defeat.dc.html": {
+   "x": 2350,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "A7 แพ้",
+   "is_interactive": true
+  },
+  "End12.dc.html": {
+   "x": 2820,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "A7 จบ 12 ฤดู",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Village.dc.html",
+  "Event.dc.html",
+  "Map.dc.html",
+  "Battle.dc.html",
+  "People.dc.html",
+  "Flags.dc.html",
+  "Create.dc.html",
+  "Create2.dc.html",
+  "Create3.dc.html",
+  "Raid.dc.html",
+  "Recruit.dc.html",
+  "NPC.dc.html",
+  "Faces.dc.html",
+  "Envoy.dc.html",
+  "SceneSeasons.dc.html",
+  "SceneBuild.dc.html",
+  "Scene.dc.html",
+  "Develop.dc.html",
+  "SetTax.dc.html",
+  "SetAction.dc.html",
+  "SetQuota.dc.html",
+  "Warn.dc.html",
+  "Summary.dc.html",
+  "Source.dc.html",
+  "Chronicle.dc.html",
+  "RaidLost.dc.html",
+  "Defeat.dc.html",
+  "End12.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

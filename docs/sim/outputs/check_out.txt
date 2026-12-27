@@ -1,0 +1,12 @@
+original  farm70 tax20  alive=0.992 P=688 sup=72
+original  farm45        alive=0.688 P=240 sup=45
+original  farm30        alive=0.000 P=84 sup=16
+original  tax45         alive=0.926 P=455 sup=32
+cap1      farm70 tax20  alive=1.000 P=692 sup=72
+cap1      farm45        alive=0.814 P=260 sup=45
+cap1      farm30        alive=0.000 P=58 sup=7
+cap1      tax45         alive=0.976 P=458 sup=33
+cap1+rot  farm70 tax20  alive=1.000 P=692 sup=72
+cap1+rot  farm45        alive=0.808 P=262 sup=46
+cap1+rot  farm30        alive=0.000 P=58 sup=7
+cap1+rot  tax45         alive=0.978 P=458 sup=33
